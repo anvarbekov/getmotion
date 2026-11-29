@@ -452,6 +452,17 @@
   #kitOv details ol{margin:6px 0 0;padding-left:18px;line-height:1.5;}
   #kitOv .kit-add{justify-content:center;}
   #kitOv .kit-hint{color:var(--muted);font-size:13px;margin-bottom:10px;}
+  .hw-seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;}
+  .hw-seg button{justify-content:center;padding:6px 4px;font-size:11.5px;}
+  .hw-seg button.on{border-color:var(--accent);background:var(--accent-soft);color:var(--text);}
+  .wv-cols{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;}
+  .wv-flow{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:2px 0 6px;}
+  .wv-flow button{justify-content:center;padding:5px 4px;font-size:11.5px;}
+  .wv-flow button.on,.wv-dir button.on{border-color:var(--accent);background:var(--accent-soft);color:var(--text);}
+  .wv-sweep{display:flex;gap:10px;align-items:flex-start;}
+  .wv-dir{display:grid;grid-template-columns:repeat(3,34px);grid-template-rows:repeat(3,34px);gap:4px;flex:none;margin-top:4px;}
+  .wv-dir button{justify-content:center;padding:0;font-size:16px;min-width:0;}
+  .wv-dir .wv-c{display:flex;align-items:center;justify-content:center;font-size:10.5px;color:var(--muted);border:1px dashed var(--border);border-radius:8px;}
   .ag-pal{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:6px 0 8px;}
   .ag-pal button{height:30px;padding:0 4px;border-radius:8px;justify-content:center;min-width:0;border:1px solid rgba(255,255,255,.15);}
   .ag-pal button span{font-size:10.5px;font-weight:700;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.7);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
@@ -804,7 +815,7 @@
 <body>
 
 <header>
-  <div class="logo"><span class="mark">G</span>GetMotion <small>8.6.8</small></div>
+  <div class="logo"><span class="mark">G</span>GetMotion <small>8.7.0</small></div>
   <select class="hsel" id="selAspect" title="Video formati">
     <option value="16:9">16:9 · Landshaft</option>
     <option value="9:16">9:16 · Stories / Reels</option>
@@ -1820,7 +1831,7 @@ function isoRegion(L,ecx,ecy,scale,pad3d){
     +(L.fxBlur||0)*3+(L.blur||0)*1.5+(L.tshadow||0)*2+(L.tdepth||0)*2
     +(L.olOn?(L.olOffset||0)+(L.olW||0):0)+(L.borderGlowI||0)
     +(L.borderRunOn?(L.borderRunGlow||26)*1.6:0)+(L.shadow?60:0)+((L.cardShadow||0)>0?Math.max(w,h)*0.12:0)
-    +(L.agOn?(typeof agPad==='function'?agPad(L):120):0)
+    +(L.agOn?(typeof agPad==='function'?agPad(L):120):0)+(L.shape==='wave'?Math.min(w,h)*0.3:0)
     +((L.shOutA||0)>0?(L.shOutB||0)*1.4+Math.abs(L.shOutY||0)+Math.abs(L.shOutX||0)+Math.max(0,L.shOutS||0):0)
     +70;
   RW+=pad;RH+=pad;
@@ -6088,6 +6099,7 @@ function drawUIShape(L,fx,t,local,alpha){
   if(k==='counter'){drawCounter(L,local,alpha);return;}
   if(k==='gooTab'){drawGooTab(L,local,alpha,t);return;}
   if(k==='lava'){drawLava(L,local,alpha,t);return;}
+  if(k==='wave'){drawWave(L,local,alpha,t);return;}
   if(k==='particles'){drawParticles(L,local,alpha,t);return;}
   if(k==='icon'){
     const s=Math.min(w,h);
@@ -6249,6 +6261,7 @@ function uiShapeDefaults(L){
   else if(L.shape==='counter'){L.w=Math.round(S*0.5);L.h=Math.round(S*0.22);L.fillColor='#22c55e';L.cnStyle=L.cnStyle||'big';L.cnFrom=L.cnFrom??0;L.cnTo=L.cnTo??1000;L.cnDur=L.cnDur??2;L.cnSep=L.cnSep??true;}
   else if(L.shape==='gooTab'){L.w=Math.round(S*0.66);L.h=Math.round(S*0.26);L.fillColor='#3b82f6';L.radius=Math.round(S*0.04);L.gtStyle=L.gtStyle||'bubble';}
   else if(L.shape==='particles'){L.w=state.W;L.h=state.H;L.x=state.W/2;L.y=state.H/2;L.fillColor='#ffffff';L.grad2='#bfdbfe';L.ptStyle=L.ptStyle||'snow';}
+  else if(L.shape==='wave'){wvDefaults(L);}
   else if(L.shape==='lava'){L.w=Math.round(S*0.5);L.h=Math.round(S*0.5);L.fillColor='#8b5cf6';L.grad2='#ec4899';L.lvStyle=L.lvStyle||'lava';}
   else if(L.shape==='filmstrip'){L.w=Math.round(S*0.62);L.h=Math.round(S*0.1);L.fillColor='#9bd65a';L.radius=Math.round(S*0.016);
     if(!L.fsSrc){const m=state.layers.find(x=>x.type==='video')||state.layers.find(x=>x.type==='image');if(m)L.fsSrc=m.id;}}
@@ -6258,6 +6271,7 @@ function uiShapeBlock(L){
   if(k==='counter')return counterShapeBlock(L);
   if(k==='gooTab')return gooTabBlock(L);
   if(k==='lava')return lavaBlock(L);
+  if(k==='wave')return wvBlock(L);
   if(k==='particles')return ptBlock(L);
   if(k==='icon')return `
     <div class="field"><label>Ikonka</label>
@@ -14785,7 +14799,7 @@ function neFresh(L){
   const t=L.type;let F;
   if(t==='text')F=newText('x');
   else if(t==='shape'){F=newShape();F.shape=L.shape;
-    if(['icon','toggle','chart','studio','counter','gooTab','particles','lava','filmstrip'].includes(L.shape)){try{uiShapeDefaults(F);}catch(e){}}
+    if(['icon','toggle','chart','studio','counter','gooTab','particles','lava','filmstrip','wave'].includes(L.shape)){try{uiShapeDefaults(F);}catch(e){}}
     // shakl tanlanganda ilova o'zi qo'yadigan boshlang'ich qiymatlar (pShape handleri bilan bir xil)
     try{if(CURVE_SHAPES.includes(L.shape))F.borderW=8;}catch(e){}
     if(L.shape==='select'){F.borderW=5;F.inTime=Math.max(F.inTime,1.2);}}
@@ -16907,6 +16921,976 @@ function kitAISearch(){
 try{KIT_ITEMS.push({cat:'ui',ico:'🔎',n:'AI qidiruv paneli (nurli)',d:'Google AI Mode uslubi: oq panel, chetidan ko\'p rangli nur, yozuv va tugmalar',run:kitAISearch,
   s:['Qo\'shing — "Ask AI Mode" matnini o\'zgartiring','Nur ranglari: panelni tanlang → ✨ Kontur nuri']});}catch(e){}
 
+/* ═══════════════════════════════════════════════════════════════════════════
+   🌊 TO'LQIN ELEMENTLARI — suv (shisha suyuqlik), suv tomchisi, nurli to'lqin
+   (yorug' qirrali varaq), ipak lenta, chiziqli to'lqinlar, qatlamli dengiz.
+   • To'lqin element ICHIDA oqadi: Oqim tezligi (+ o'ngga, − chapga, 0 = turadi).
+   • Elementni burish (±720°) bilan to'lqin istalgan tomonga qaraydi.
+   • 🚀 Ekran bo'ylab o'tkazish — 8 yo'nalish yoki aniq burchak bo'yicha element
+     ekranning bir chetidan kirib, narigi chetidan chiqadi (◆ keyframe'lar
+     yaratiladi — keyin timeline'da tahrirlanadi), yo'lda aylanishi ham mumkin.
+   • Barcha shakl parametrlari ◆ keyframe bilan boshqariladi.
+   ═══════════════════════════════════════════════════════════════════════════ */
+const WV_STYLES=[['water','💧 Suv — shisha suyuqlik (tomchilar bilan)'],['drop','🫧 Suv tomchisi (yumaloq)'],
+  ['ribbon','✨ Nurli to\'lqin — yorug\' qirrali varaq'],['silk','🎐 Ipak lenta (buraladi)'],
+  ['lines','〰 Chiziqli to\'lqinlar'],['layers','🌊 Qatlamli dengiz']];
+const WV_DEF={wvStyle:'water',wvAmp:45,wvFreq:1.6,wvSpeed:0.3,wvPhase:0,wvRough:40,wvN:5,wvThick:4,wvBand:34,wvTwist:1.2,
+  wvSpread:30,wvShift:18,wvGlow:60,wvGlowAt:30,wvGlowLen:55,wvGloss:75,wvDrops:8,wvGlowC:'#ffffff',wvTaper:true,
+  wvSwAng:0,wvSwMode:'through',wvSwDur:3,wvSwSpin:0,wvSwLin:true};
+const WV_STYLE_DEF={
+  water:{wvAmp:50,wvFreq:2.2,wvSpeed:0.3,wvRough:40,wvGloss:75,wvDrops:8,fillColor:'#7dd3fc',grad2:'#0284c7',wvGlowC:'#ffffff'},
+  drop:{wvAmp:40,wvFreq:1.0,wvSpeed:0.3,wvRough:35,wvGloss:80,wvDrops:0,fillColor:'#7dd3fc',grad2:'#0284c7',wvGlowC:'#ffffff'},
+  ribbon:{wvAmp:60,wvFreq:0.85,wvSpeed:0.12,wvRough:25,wvGlow:80,wvGlowAt:30,wvGlowLen:55,fillColor:'#f4f4f5',grad2:'#c9c9ce',wvGlowC:'#ffb35c'},
+  silk:{wvAmp:55,wvFreq:1.1,wvSpeed:0.25,wvRough:20,wvBand:34,wvTwist:1.2,wvGlow:45,wvGloss:70,wvTaper:true,fillColor:'#a78bfa',grad2:'#ec4899',wvGlowC:'#f0abfc'},
+  lines:{wvAmp:60,wvFreq:1.3,wvSpeed:0.35,wvRough:25,wvN:7,wvThick:4,wvSpread:30,wvShift:18,wvGlow:55,wvTaper:true,fillColor:'#22d3ee',grad2:'#a855f7',wvGlowC:'#818cf8'},
+  layers:{wvAmp:50,wvFreq:1.4,wvSpeed:0.25,wvRough:30,wvN:4,wvGloss:45,fillColor:'#7dd3fc',grad2:'#1e3a8a',wvGlowC:'#ffffff'},
+};
+const WV_PAL=[['Suv',['#7dd3fc','#0284c7','#ffffff']],['Nur',['#f4f4f5','#c9c9ce','#ffb35c']],['Okean',['#22d3ee','#1e3a8a','#e0f2fe']],
+  ['Shafaq',['#fb7185','#7c3aed','#fde68a']],['Neon',['#22d3ee','#a855f7','#f0abfc']],['Oltin',['#fde68a','#b45309','#fff7ed']],
+  ['Yalpiz',['#6ee7b7','#0f766e','#ecfeff']],['Lola',['#f9a8d4','#be185d','#fff1f2']],['Kecha',['#334155','#020617','#60a5fa']]];
+const WV_KF=['wvAmp','wvFreq','wvPhase','wvRough','wvThick','wvBand','wvTwist','wvSpread','wvShift','wvGlow','wvGlowAt','wvGlowLen','wvGloss'];
+const _wv=(L,k)=>L[k]!==undefined?L[k]:WV_DEF[k];
+
+/* ── yordamchilar ── */
+function wvRGB(h){h=String(h||'#000').replace('#','');if(h.length===3)h=h.split('').map(c=>c+c).join('');const n=parseInt(h.slice(0,6),16)||0;return [n>>16&255,n>>8&255,n&255];}
+function wvA(h,a){const c=wvRGB(h);return `rgba(${c[0]},${c[1]},${c[2]},${clamp(a,0,1).toFixed(3)})`;}
+function wvMix(h1,h2,u){const a=wvRGB(h1),b=wvRGB(h2);u=clamp(u,0,1);return '#'+a.map((v,i)=>Math.round(v+(b[i]-v)*u).toString(16).padStart(2,'0')).join('');}
+function wvSc(){const M=ctx.getTransform();return Math.sqrt(Math.abs(M.a*M.d-M.b*M.c))||1;}
+function wvNpts(len,sc){return clamp(Math.round(len*sc/5),48,280);}
+function wvPoly(p,pts){for(let i=0;i<pts.length;i+=2){if(i===0)p.moveTo(pts[0],pts[1]);else p.lineTo(pts[i],pts[i+1]);}return p;}
+function wvRR(p,x,y,w,h,r){r=Math.max(0,Math.min(r,w/2,h/2));p.moveTo(x+r,y);p.lineTo(x+w-r,y);p.arcTo(x+w,y,x+w,y+r,r);p.lineTo(x+w,y+h-r);
+  p.arcTo(x+w,y+h,x+w-r,y+h,r);p.lineTo(x+r,y+h);p.arcTo(x,y+h,x,y+h-r,r);p.lineTo(x,y+r);p.arcTo(x,y,x+r,y,r);p.closePath();return p;}
+/* To'lqin funksiyasi: asosiy sinus + "tabiiylik" garmonikalari (har biri o'z tezligida — jonli, bir xil bo'lmagan oqim) */
+function wvWave(L,x,w,T,ph,fm){
+  const k=6.28318*_wv(L,'wvFreq')*(fm||1)/Math.max(1,w), r=clamp(_wv(L,'wvRough')/100,0,1);
+  return (Math.sin(k*x-T+ph)+r*(0.55*Math.sin(2.13*k*x-1.37*T+ph*1.7+1.3)+0.32*Math.sin(3.71*k*x-0.71*T+ph*0.6+4.1)))/(1+0.87*r);
+}
+
+/* ── Chizish ── */
+function drawWave(L,local,alpha,t){
+  const w=L.w,h=L.h,st=L.wvStyle||'water',s=Math.min(w,h),sc=wvSc();
+  const T=6.28318*(+_wv(L,'wvSpeed')||0)*(local||0), ph=(+_wv(L,'wvPhase')||0)*Math.PI/180;
+  ctx.save();ctx.globalAlpha=alpha;
+  const F0=(ctx.filter&&ctx.filter!=='none')?ctx.filter:'';
+  const blur=px=>{const b=px>0.3?`blur(${(px*sc).toFixed(2)}px)`:'';ctx.filter=(F0&&b)?F0+' '+b:(F0||b||'none');};
+  const E={w,h,s,sc,T,ph,local:local||0,c1:L.fillColor||'#7dd3fc',c2:L.grad2||'#0284c7',cg:_wv(L,'wvGlowC'),blur};
+  try{(WV_DRAW[st]||WV_DRAW.water)(L,E);}catch(e){console.warn('wave',e);}
+  ctx.restore();
+}
+/* Shisha suyuqlik ko'rinishi (suv va tomchi uchun umumiy) */
+function wvGlass(L,E,P,bb,spec,caus){
+  const {s,c1,c2,cg,blur}=E, gl=clamp(_wv(L,'wvGloss')/100,0,1.5);
+  // 1) yumshoq soya — pastga tushadi
+  ctx.save();blur(s*0.05);ctx.translate(0,s*0.06);ctx.fillStyle=wvA(c2,0.2);ctx.fill(P);ctx.restore();
+  // 2) tana — shaffof, pastga qarab chuqurlashadi
+  blur(0);
+  const g=ctx.createLinearGradient(0,bb.y0,0,bb.y1);
+  g.addColorStop(0,wvA(c1,0.3));g.addColorStop(0.55,wvA(c1,0.16));g.addColorStop(1,wvA(c2,0.34));
+  ctx.fillStyle=g;ctx.fill(P);
+  ctx.save();ctx.clip(P);
+  // 3) ichki chekka — qalinlik hissi: keng to'yingan halqa + qirraga yaqin to'q chiziq
+  blur(s*0.06);ctx.strokeStyle=wvA(c1,0.6);ctx.lineWidth=s*0.17;ctx.stroke(P);
+  blur(s*0.022);ctx.strokeStyle=wvA(c2,0.7);ctx.lineWidth=s*0.04;ctx.stroke(P);
+  // 4) pastki kaustika — yorug' singan nur tasmasi
+  if(caus&&caus.length>3){blur(s*0.025);ctx.lineCap='round';ctx.strokeStyle=wvA(cg,0.55*gl);ctx.lineWidth=s*0.03;ctx.stroke(wvPoly(new Path2D(),caus));}
+  // 5) qirra ichidagi oq porlash
+  blur(s*0.01);ctx.strokeStyle=wvA('#ffffff',0.5*Math.min(1,gl));ctx.lineWidth=s*0.012;ctx.stroke(P);
+  ctx.restore();
+  // 6) aniq qirra — tepada oq, pastda rangli
+  blur(0);
+  const rg=ctx.createLinearGradient(0,bb.y0,0,bb.y1);
+  rg.addColorStop(0,wvA('#ffffff',0.95));rg.addColorStop(0.5,wvA(c2,0.6));rg.addColorStop(1,wvA(wvMix(c2,'#ffffff',0.3),0.8));
+  ctx.strokeStyle=rg;ctx.lineWidth=Math.max(0.8/E.sc,s*0.005);ctx.stroke(P);
+  // 7) yaltiroq nuqtalar — kontur bo'ylab yuradi
+  if(gl>0.01){ctx.lineCap='round';
+    for(const sp of spec){if(!sp||sp.length<4)continue;const q=wvPoly(new Path2D(),sp);
+      blur(s*0.016);ctx.strokeStyle=wvA(cg,0.65*gl);ctx.lineWidth=s*0.04;ctx.stroke(q);
+      blur(0);ctx.strokeStyle=wvA('#ffffff',Math.min(1,0.95*gl));ctx.lineWidth=s*0.016;ctx.stroke(q);}}
+  blur(0);
+}
+function wvDrop(E,x,y,r,gl){
+  const {c1,c2,blur}=E;
+  ctx.save();
+  blur(r*0.45);ctx.fillStyle=wvA(c2,0.22);ctx.beginPath();ctx.ellipse(x+r*0.1,y+r*0.6,r*0.85,r*0.5,0,0,7);ctx.fill();
+  blur(0);
+  const g=ctx.createRadialGradient(x-r*0.25,y-r*0.3,r*0.1,x,y,r);
+  g.addColorStop(0,wvA(c1,0.12));g.addColorStop(0.7,wvA(c1,0.32));g.addColorStop(1,wvA(c2,0.72));
+  ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fillStyle=g;ctx.fill();
+  ctx.lineWidth=Math.max(0.6/E.sc,r*0.06);ctx.strokeStyle=wvA('#ffffff',0.6);ctx.stroke();
+  ctx.beginPath();ctx.ellipse(x-r*0.36,y-r*0.42,r*0.26,r*0.15,-0.6,0,7);ctx.fillStyle=wvA('#ffffff',Math.min(1,0.95*gl));ctx.fill();
+  ctx.beginPath();ctx.arc(x,y,r*0.7,0.3,1.35);ctx.strokeStyle=wvA('#ffffff',0.45*Math.min(1,gl));ctx.lineWidth=r*0.1;ctx.lineCap='round';ctx.stroke();
+  ctx.restore();
+}
+function wvDrops(L,E,n,bw,bh){
+  const {w,h,s,local}=E, gl=clamp(_wv(L,'wvGloss')/100,0,1.5);
+  const rn=i=>rnd01((L.id||1)*31+i*13.7);
+  const mv=Math.abs(+_wv(L,'wvSpeed')||0)>0.001?1:0;
+  const placed=[];
+  for(let i=0;i<n;i++){
+    const r=s*(0.018+0.05*Math.pow(rn(i+90),1.6));
+    let x=0,y=0;
+    for(let tr=0;tr<8;tr++){const j=i+tr*97;
+      // asosan tepada va pastda (yon tomonlar — to'lqin uchlari)
+      const ang=(rn(j)<0.5?-1:1)*Math.PI/2+(rn(j+7)-0.5)*Math.PI*0.66, far=1.15+rn(j+50)*0.6;
+      x=clamp(Math.cos(ang)*bw*far,-w/2+r,w/2-r);y=clamp(Math.sin(ang)*bh*far*1.25,-h/2+r,h/2-r);
+      if(!placed.some(q=>Math.hypot(q[0]-x,q[1]-y)<(q[2]+r)*1.5))break;}
+    placed.push([x,y,r]);
+    x+=Math.cos(local*1.1+i)*s*0.006*mv; y+=Math.sin(local*1.6+i*1.7)*s*0.012*mv;   // yengil tebranish
+    wvDrop(E,x,y,r,gl);
+  }
+}
+const WV_DRAW={
+  /* 💧 Suv — tepa va pasti to'lqinli, uchlari yumaloq gorizontal suyuqlik */
+  water(L,E){
+    const {w,h,T,ph}=E;
+    const drops=Math.round(_wv(L,'wvDrops'));
+    const bw=w*(drops>0?0.84:0.98)/2, bh=h*(drops>0?0.58:0.92)/2;
+    const a=clamp(_wv(L,'wvAmp')/100,0,1)*1.05;
+    const n=wvNpts(w,E.sc), top=[], bot=[];
+    for(let i=0;i<=n;i++){
+      const u=-1+2*i/n, x=u*bw;
+      const env=Math.pow(Math.max(0,1-Math.pow(Math.abs(u),3)),0.5);
+      const f1=wvWave(L,x,2*bw,T,ph,1), f2=wvWave(L,x,2*bw,T*0.9,ph+2.2,1.17);
+      top.push(x,-bh*env*(1-a*(1-f1)/2));bot.push(x,bh*env*(1-a*(1-f2)/2));
+    }
+    const P=wvPoly(new Path2D(),top);for(let i=bot.length-2;i>=0;i-=2)P.lineTo(bot[i],bot[i+1]);P.closePath();
+    const seg=(arr,u0,u1,inset)=>{const o=[];const i0=Math.round((u0+1)/2*n),i1=Math.round((u1+1)/2*n);for(let i=i0;i<=i1;i++)o.push(arr[i*2],arr[i*2+1]*(1-inset));return o;};
+    wvGlass(L,E,P,{y0:-bh,y1:bh},[seg(top,-0.7,-0.42,0.22),seg(top,-0.16,0.08,0.2),seg(top,0.34,0.56,0.24)],seg(bot,-0.55,0.6,0.26));
+    if(drops>0)wvDrops(L,E,drops,bw,bh);
+  },
+  /* 🫧 Tomchi — yopiq, chekkasi to'lqinlanadigan yumaloq suyuqlik */
+  drop(L,E){
+    const {w,h,s,T,ph}=E;
+    const drops=Math.round(_wv(L,'wvDrops'));
+    const k=drops>0?0.62:0.8, rx=w/2*k, ry=h/2*k;
+    const a=clamp(_wv(L,'wvAmp')/100,0,1)*0.26, r=clamp(_wv(L,'wvRough')/100,0,1);
+    const m=Math.max(2,Math.round(_wv(L,'wvFreq')*2));
+    const n=wvNpts(Math.PI*(rx+ry),E.sc), pts=[];
+    for(let i=0;i<n;i++){const th=i/n*6.28318;
+      const f=(Math.sin(m*th-T+ph)+r*(0.5*Math.sin((m+1)*th+1.3*T+ph*1.5+1)+0.3*Math.sin((m+3)*th-0.8*T+2)))/(1+0.8*r);
+      pts.push(Math.cos(th)*rx*(1+a*f),Math.sin(th)*ry*(1+a*f));}
+    const P=wvPoly(new Path2D(),pts);P.closePath();
+    const d=6.28318/n;
+    const arc=(a0,a1,q)=>{const o=[];for(let j=Math.ceil(a0/d);j<=Math.floor(a1/d);j++){const i=((j%n)+n)%n;o.push(pts[i*2]*q,pts[i*2+1]*q);}return o;};
+    wvGlass(L,E,P,{y0:-ry,y1:ry},[arc(-2.55,-1.75,0.8),arc(-1.42,-1.2,0.8)],arc(0.5,2.6,0.8));
+    if(drops>0)wvDrops(L,E,drops,rx,ry);
+  },
+  /* ✨ Nurli to'lqin — yorug' qirrali egilgan varaq (qirra bo'ylab issiq nur) */
+  ribbon(L,E){
+    const {w,h,s,T,ph,c1,c2,cg,blur}=E;
+    const A=clamp(_wv(L,'wvAmp')/100,0,1)*h*0.32, y0=-h*0.08;
+    const n=wvNpts(w,E.sc), crest=[];
+    for(let i=0;i<=n;i++){const x=-w/2+w*i/n;crest.push(x,y0+A*wvWave(L,x,w,T,ph,1));}
+    const rad=Math.min(L.radius||0,w/2,h/2);
+    ctx.save();
+    if(rad>0)ctx.clip(wvRR(new Path2D(),-w/2,-h/2,w,h,rad));
+    const sheet=wvPoly(new Path2D(),crest);sheet.lineTo(w/2,h/2+2);sheet.lineTo(-w/2,h/2+2);sheet.closePath();
+    const crestP=wvPoly(new Path2D(),crest);
+    const gI=clamp(_wv(L,'wvGlow')/100,0,2), at=_wv(L,'wvGlowAt')/100, len=Math.max(0.02,_wv(L,'wvGlowLen')/100);
+    const prof=u=>{const q=(u-at)/(len/2);return Math.exp(-q*q*1.6);};
+    const hg=(a,base)=>{const g=ctx.createLinearGradient(-w/2,0,w/2,0);
+      for(let k=0;k<=16;k++){const u=k/16;g.addColorStop(u,wvA(cg,clamp(a*((base??0.18)+(1-(base??0.18))*prof(u)),0,1)));}return g;};
+    // 1) burma soyasi — qirra ustida yumshoq qorong'ilik
+    ctx.save();blur(s*0.06);ctx.translate(0,-s*0.02);ctx.fillStyle=wvA('#000000',0.15);ctx.fill(sheet);ctx.restore();
+    // 2) varaq yuzasi
+    blur(0);
+    const g=ctx.createLinearGradient(0,y0-A,0,h/2);g.addColorStop(0,c1);g.addColorStop(1,c2);
+    ctx.fillStyle=g;ctx.fill(sheet);
+    // 3) varaq ichida: qirra ostidagi chuqurlik soyasi + yorug' lab
+    ctx.save();ctx.clip(sheet);
+    ctx.save();ctx.translate(0,s*0.11);blur(s*0.07);ctx.strokeStyle=wvA(wvMix(c2,'#000000',0.35),0.42);ctx.lineWidth=s*0.1;ctx.stroke(crestP);ctx.restore();
+    blur(s*0.04);ctx.strokeStyle=hg(Math.min(1,gI));ctx.lineWidth=s*0.07;ctx.stroke(crestP);
+    blur(s*0.01);ctx.strokeStyle=wvA('#ffffff',0.85);ctx.lineWidth=s*0.012;ctx.stroke(crestP);
+    ctx.restore();
+    // 4) tashqi nur — qirradan yuqoriga taraladi
+    if(gI>0.01){ctx.save();blur(s*0.1);ctx.strokeStyle=hg(Math.min(1,gI),0.05);ctx.lineWidth=s*0.09;ctx.stroke(crestP);
+      if(gI>1){ctx.strokeStyle=hg(gI-1,0.05);ctx.stroke(crestP);}
+      blur(s*0.025);ctx.strokeStyle=hg(Math.min(1,gI),0.1);ctx.lineWidth=s*0.02;ctx.stroke(crestP);ctx.restore();}
+    // 5) aniq oq qirra
+    blur(0);ctx.strokeStyle=wvA('#ffffff',0.95);ctx.lineWidth=Math.max(0.8/E.sc,s*0.004);ctx.stroke(crestP);
+    ctx.restore();
+  },
+  /* 🎐 Ipak lenta — qalinligi buralish bilan o'zgaradi, old/orqa tomoni soyali */
+  silk(L,E){
+    const {w,h,s,T,ph,c1,c2,cg,blur}=E;
+    const A=clamp(_wv(L,'wvAmp')/100,0,1)*h*0.3, band=clamp(_wv(L,'wvBand')/100,0.02,1)*h*0.5;
+    const n=wvNpts(w,E.sc), k2=6.28318*Math.max(0,_wv(L,'wvTwist'))/Math.max(1,w), taper=_wv(L,'wvTaper')!==false;
+    const top=[],bot=[],sh=[];
+    for(let i=0;i<=n;i++){const u=i/n,x=-w/2+w*u;
+      const c=A*wvWave(L,x,w,T,ph,1);
+      const tp=taper?Math.min(1,Math.sin(Math.PI*u)*1.6):1;
+      const tv=Math.cos(k2*x-T*0.6+ph*0.5);
+      const th=band*(0.2+0.8*Math.abs(tv))*tp;
+      top.push(x,c-th/2);bot.push(x,c+th/2);sh.push(tv);}
+    const P=wvPoly(new Path2D(),top);for(let i=bot.length-2;i>=0;i-=2)P.lineTo(bot[i],bot[i+1]);P.closePath();
+    const gI=clamp(_wv(L,'wvGlow')/100,0,2), gl=clamp(_wv(L,'wvGloss')/100,0,1.5);
+    if(gI>0.01){ctx.save();blur(s*0.06);ctx.globalAlpha*=Math.min(1,0.7*gI);ctx.fillStyle=cg;ctx.fill(P);ctx.restore();}
+    const g=ctx.createLinearGradient(-w/2,0,w/2,0),M=28;
+    for(let q=0;q<=M;q++){const u=q/M,tv=sh[Math.round(u*n)],base=wvMix(c1,c2,u);
+      g.addColorStop(u,tv>=0?wvMix(base,'#ffffff',0.3*Math.min(1,gl)*tv):wvMix(base,'#000000',0.32*(-tv)));}
+    blur(0);ctx.fillStyle=g;ctx.fill(P);
+    const topP=wvPoly(new Path2D(),top);
+    if(gl>0.01){ctx.save();ctx.clip(P);blur(s*0.012);ctx.strokeStyle=wvA('#ffffff',0.55*Math.min(1,gl));ctx.lineWidth=s*0.02;ctx.stroke(topP);ctx.restore();
+      blur(0);ctx.strokeStyle=wvA('#ffffff',0.5*Math.min(1,gl));ctx.lineWidth=Math.max(0.6/E.sc,s*0.003);ctx.stroke(topP);}
+  },
+  /* 〰 Chiziqli to'lqinlar — har bir chiziq o'z fazasida, rang 1-dan oxirgisiga o'tadi */
+  lines(L,E){
+    const {w,h,s,T,ph,c1,c2,cg,blur}=E;
+    const N=clamp(Math.round(_wv(L,'wvN')),1,30), A=clamp(_wv(L,'wvAmp')/100,0,1)*h*0.4;
+    const spread=clamp(_wv(L,'wvSpread')/100,0,1)*h*0.8, shift=_wv(L,'wvShift')/100*6.28318;
+    const lw=Math.max(0.3,_wv(L,'wvThick'))*pfxUnit(), n=wvNpts(w,E.sc), taper=_wv(L,'wvTaper')!==false;
+    const paths=[];
+    for(let j=0;j<N;j++){const v=N>1?j/(N-1):0.5,off=(v-0.5)*spread,amp=A*(1-(N>1?0.35*Math.abs(v-0.5):0)),p=new Path2D();
+      for(let i=0;i<=n;i++){const u=i/n,x=-w/2+w*u,e=taper?Math.pow(Math.sin(Math.PI*u),1.2):1;
+        const y=off+amp*e*wvWave(L,x,w,T,ph+j*shift,1);if(i)p.lineTo(x,y);else p.moveTo(x,y);}
+      paths.push([p,wvMix(c1,c2,v)]);}
+    const gI=clamp(_wv(L,'wvGlow')/100,0,2);
+    ctx.lineCap='round';ctx.lineJoin='round';
+    if(gI>0.01){const all=new Path2D();for(const [p] of paths)all.addPath(p);
+      ctx.save();blur(Math.max(lw*2.5,s*0.025));ctx.globalAlpha*=Math.min(1,0.8*gI);ctx.strokeStyle=cg;ctx.lineWidth=lw*3;ctx.stroke(all);ctx.restore();}
+    blur(0);
+    for(const [p,col] of paths){ctx.strokeStyle=col;ctx.lineWidth=lw;ctx.stroke(p);}
+  },
+  /* 🌊 Qatlamli dengiz — orqadagi qatlamlar och va sekin, oldingilari to'q va tez */
+  layers(L,E){
+    const {w,h,s,T,ph,c1,c2,cg,blur}=E;
+    const N=clamp(Math.round(_wv(L,'wvN')),1,8), Aa=clamp(_wv(L,'wvAmp')/100,0,1)*h*0.14;
+    const n=wvNpts(w,E.sc), gl=clamp(_wv(L,'wvGloss')/100,0,1.5);
+    const rad=Math.min(L.radius||0,w/2,h/2);
+    ctx.save();if(rad>0)ctx.clip(wvRR(new Path2D(),-w/2,-h/2,w,h,rad));
+    for(let j=0;j<N;j++){const v=N>1?j/(N-1):1;
+      const yb=-h/2+h*(N>1?0.2+0.42*j/(N-1):0.45), Tj=T*(1+0.3*j)*(j%2?1:0.85), A=Aa*(1-0.1*j);
+      const crest=[];for(let i=0;i<=n;i++){const x=-w/2+w*i/n;crest.push(x,yb+A*wvWave(L,x,w,Tj,ph+j*1.9,1+0.15*j));}
+      const P=wvPoly(new Path2D(),crest);P.lineTo(w/2,h/2+2);P.lineTo(-w/2,h/2+2);P.closePath();
+      const col=wvMix(c1,c2,v);
+      if(j>0){ctx.save();blur(s*0.03);ctx.translate(0,-s*0.012);ctx.fillStyle=wvA(c2,0.18);ctx.fill(P);ctx.restore();blur(0);}
+      const g=ctx.createLinearGradient(0,yb-A,0,h/2);g.addColorStop(0,wvA(col,0.55+0.45*v));g.addColorStop(1,wvA(wvMix(col,c2,0.5),0.8+0.2*v));
+      ctx.fillStyle=g;ctx.fill(P);
+      if(gl>0.01){ctx.strokeStyle=wvA(cg,0.55*Math.min(1,gl)*(0.5+0.5*v));ctx.lineWidth=Math.max(0.7/E.sc,s*0.006);ctx.stroke(wvPoly(new Path2D(),crest));}
+    }
+    ctx.restore();
+  },
+};
+
+/* ── Boshlang'ich qiymatlar ── */
+function wvSize(L,st){
+  const S=Math.min(state.W,state.H);
+  const Z={water:[S*0.9,S*0.5],drop:[S*0.42,S*0.42],ribbon:[S*0.9,S*0.5],silk:[S*0.95,S*0.42],
+    lines:[Math.min(state.W*0.92,S*1.3),S*0.42],layers:[state.W,state.H*0.42]}[st]||[S*0.8,S*0.4];
+  L.w=Math.round(Z[0]);L.h=Math.round(Z[1]);
+}
+function wvDefaults(L){
+  for(const k in WV_DEF)if(L[k]===undefined)L[k]=WV_DEF[k];
+  const st=L.wvStyle||'water';Object.assign(L,WV_STYLE_DEF[st]||{});
+  wvSize(L,st);L.radius=0;
+  if(st==='layers'){L.x=state.W/2;L.y=state.H-L.h/2;}
+}
+
+/* ── 🚀 Ekran bo'ylab o'tkazish: yo'nalish bo'yicha ekrandan-ekranga ◆ keyframe'lar ── */
+const WV_DIRS=[[225,'↖'],[270,'↑'],[315,'↗'],[180,'←'],[null,''],[0,'→'],[135,'↙'],[90,'↓'],[45,'↘']];
+function wvSweep(L,o){
+  const ang=(+o.ang||0)*Math.PI/180, dx=Math.cos(ang), dy=Math.sin(ang);
+  const t0=clamp(state.time-L.start,0,Math.max(0,L.dur-0.2));
+  const t1=Math.min(L.dur,t0+Math.max(0.2,+o.dur||3));
+  if(t1-t0<0.1)return null;
+  const cur=kfValueRaw(L,t0), b=layerBounds(L), sc=Math.abs(cur.scale||1);
+  const r=(cur.rotDeg||0)*Math.PI/180, ca=Math.abs(Math.cos(r)), sa=Math.abs(Math.sin(r));
+  // aylanish yo'lda bo'lsa — eng katta (diagonal) o'lcham olinadi, burchagi chiqib qolmasin
+  const spin=+o.spin||0;
+  const hw0=(b.w*ca+b.h*sa)/2*sc, hh0=(b.w*sa+b.h*ca)/2*sc, dg=Math.hypot(b.w,b.h)/2*sc;
+  const hw=(spin?dg:hw0)*1.04+6, hh=(spin?dg:hh0)*1.04+6;
+  const W=state.W,H=state.H,x0=cur.x,y0=cur.y,E=1e-6;
+  const fwd=()=>{let s=Infinity;
+    if(dx>E)s=Math.min(s,(W+hw-x0)/dx);if(dx<-E)s=Math.min(s,(-hw-x0)/dx);
+    if(dy>E)s=Math.min(s,(H+hh-y0)/dy);if(dy<-E)s=Math.min(s,(-hh-y0)/dy);return Math.max(0,s);};
+  const bwd=()=>{let s=Infinity;
+    if(dx>E)s=Math.min(s,(x0+hw)/dx);if(dx<-E)s=Math.min(s,(x0-W-hw)/dx);
+    if(dy>E)s=Math.min(s,(y0+hh)/dy);if(dy<-E)s=Math.min(s,(y0-H-hh)/dy);return Math.max(0,s);};
+  const mode=o.mode||'through';
+  const sB=mode==='out'?0:bwd(), sF=mode==='in'?0:fwd();
+  const A={x:x0-dx*sB,y:y0-dy*sB}, B={x:x0+dx*sF,y:y0+dy*sF};
+  const r0=cur.rotDeg||0;
+  // oraliqdagi eski ◆ lar shu to'g'ri chiziqqa tekislanadi (sakrash bo'lmasin)
+  for(const q of (L.kfs||[])){if(q.t>t0+KF_TOL&&q.t<t1-KF_TOL){const u=(q.t-t0)/(t1-t0);q.x=A.x+(B.x-A.x)*u;q.y=A.y+(B.y-A.y)*u;if(spin)q.rot=r0+spin*u;}}
+  const pa={x:Math.round(A.x),y:Math.round(A.y)}, pb={x:Math.round(B.x),y:Math.round(B.y)};
+  if(spin){pa.rot=r0;pb.rot=r0+spin;}
+  kfInsert(L,t0,pa);kfInsert(L,t1,pb);
+  if(o.lin)L.kfEase='linear';
+  L._kfPend=null;L._kfPrev=null;
+  seekDirty=true;
+  return {t0,t1,A,B};
+}
+
+/* ── Panel ── */
+function wvFmt(v,st){v=+v||0;return st<1?v.toFixed(st<0.1?2:1):Math.round(v);}
+function wvBlock(L){
+  const st=L.wvStyle||'water', SD=WV_STYLE_DEF[st]||{};
+  const sl=(k,n,mn,mx,stp,u)=>`<div class="field"><label>${n}: <b id="wvv_${k}">${wvFmt(_wv(L,k),stp)}</b>${u||''}</label><input type="range" data-wvk="${k}" data-def="${SD[k]??WV_DEF[k]}" min="${mn}" max="${mx}" step="${stp}" value="${_wv(L,k)}"></div>`;
+  const is=(...a)=>a.includes(st);
+  const sp=+_wv(L,'wvSpeed')||0, ang=((+_wv(L,'wvSwAng')||0)%360+360)%360, mode=_wv(L,'wvSwMode');
+  const lab={water:['Suv','Chuqurlik','Yaltiroq'],drop:['Suv','Chuqurlik','Yaltiroq'],ribbon:['Yuza','Pastki qism','Nur'],
+    silk:['Boshi','Oxiri','Nur'],lines:['1-chiziq','Oxirgi chiziq','Nur'],layers:['Orqa qatlam','Old qatlam','Qirra nuri']}[st];
+  return `<div class="wv-box">
+    <div class="field"><label>🌊 To'lqin turi</label><select id="wvStyle">${WV_STYLES.map(([a,b])=>`<option value="${a}" ${st===a?'selected':''}>${b}</option>`).join('')}</select></div>
+    <div class="ag-pal">${WV_PAL.map((p,i)=>`<button data-wvp="${i}" title="${p[0]}" style="background:linear-gradient(90deg,${p[1].join(',')})"><span${agLight(p[1].slice(0,2))?' style="color:#111;text-shadow:none"':''}>${p[0]}</span></button>`).join('')}</div>
+    <div class="wv-cols">
+      <div class="field"><label>${lab[0]}</label><input type="color" data-wvc="fillColor" value="${kfNow(L,'fillColor')||'#7dd3fc'}"></div>
+      <div class="field"><label>${lab[1]}</label><input type="color" data-wvc="grad2" value="${kfNow(L,'grad2')||'#0284c7'}"></div>
+      <div class="field"><label>${lab[2]}</label><input type="color" data-wvc="wvGlowC" value="${_wv(L,'wvGlowC')}"></div>
+    </div>
+    <div class="row2">${sl('wvAmp','Balandligi',0,100,1,'%')}${sl('wvFreq','To\'lqinlar soni',0.2,8,0.05,'')}</div>
+    <div class="row2">${sl('wvRough','Tabiiylik',0,100,1,'%')}${sl('wvPhase','Siljish (faza)',-720,720,1,'°')}</div>
+    ${is('water','drop')?`<div class="row2">${sl('wvGloss','Yaltirash',0,150,1,'%')}${sl('wvDrops','Tomchilar',0,24,1,'')}</div>`:''}
+    ${is('ribbon')?`${sl('wvGlow','Nur kuchi',0,200,1,'%')}<div class="row2">${sl('wvGlowAt','Nur joyi',-20,120,1,'%')}${sl('wvGlowLen','Nur uzunligi',5,200,1,'%')}</div>`:''}
+    ${is('silk')?`<div class="row2">${sl('wvBand','Lenta kengligi',5,100,1,'%')}${sl('wvTwist','Buralish',0,5,0.1,'')}</div><div class="row2">${sl('wvGlow','Nur kuchi',0,200,1,'%')}${sl('wvGloss','Yaltirash',0,150,1,'%')}</div>`:''}
+    ${is('lines')?`<div class="row2">${sl('wvN','Chiziqlar soni',1,30,1,'')}${sl('wvThick','Qalinligi',0.5,30,0.5,'px')}</div>
+      <div class="row2">${sl('wvSpread','Tarqoqlik',0,100,1,'%')}${sl('wvShift','Faza farqi',0,100,1,'%')}</div>${sl('wvGlow','Nur kuchi',0,200,1,'%')}`:''}
+    ${is('layers')?`<div class="row2">${sl('wvN','Qatlamlar',1,8,1,'')}${sl('wvGloss','Qirra nuri',0,150,1,'%')}</div>`:''}
+    ${is('silk','lines')?`<label class="chk"><input type="checkbox" id="wvTaper" ${_wv(L,'wvTaper')!==false?'checked':''}> Uchlari ingichkalashsin</label>`:''}
+    <div class="field"><label>〰 Oqim tezligi: <b id="wvv_wvSpeed">${wvFmt(sp,0.05)}</b>×</label>
+      <input type="range" data-wvk="wvSpeed" data-def="${SD.wvSpeed??WV_DEF.wvSpeed}" min="-3" max="3" step="0.05" value="${sp}"></div>
+    <div class="wv-flow"><button data-wvflow="-1" class="${sp<0?'on':''}">← Chapga</button><button data-wvflow="0" class="${sp===0?'on':''}">⏸ Turadi</button><button data-wvflow="1" class="${sp>0?'on':''}">O'ngga →</button></div>
+    <div class="hintline">To'lqin element ichida oqadi. Boshqa tomonga oqishi uchun elementni buring (🔄 dastak yoki Transform → Burilish, ±720°). Qo'lda boshqarish: "Siljish"ga ◆ qo'ying.</div>
+    <hr>
+    <div class="field"><label><b>🚀 Ekran bo'ylab o'tkazish</b></label></div>
+    <div class="wv-sweep">
+      <div class="wv-dir">${WV_DIRS.map(([a,ic])=>a===null?`<span class="wv-c">${Math.round(ang)}°</span>`:`<button data-wvdir="${a}" class="${Math.round(ang)===a?'on':''}" title="${a}°">${ic}</button>`).join('')}</div>
+      <div style="flex:1;min-width:0">
+        <div class="field"><label>Aniq burchak (0° = o'ngga, 90° = pastga)</label><input type="number" id="wvSwAng" min="0" max="359" step="1" value="${Math.round(ang)}"></div>
+        <div class="field"><label>Davomiyligi (s)</label><input type="number" id="wvSwDur" min="0.2" max="120" step="0.1" value="${+_wv(L,'wvSwDur')||3}"></div>
+      </div>
+    </div>
+    <div class="field"><label>Qanday o'tadi</label><select id="wvSwMode">
+      <option value="through" ${mode==='through'?'selected':''}>Bir chetdan kirib, narigi chetdan chiqadi</option>
+      <option value="in" ${mode==='in'?'selected':''}>Chetdan kirib, joyida to'xtaydi</option>
+      <option value="out" ${mode==='out'?'selected':''}>Joyidan chiqib, ekrandan ketadi</option></select></div>
+    <div class="field"><label>Yo'lda aylanish: <b id="wvv_wvSwSpin">${Math.round(+_wv(L,'wvSwSpin')||0)}</b>°</label>
+      <input type="range" id="wvSwSpin" min="-720" max="720" step="15" value="${+_wv(L,'wvSwSpin')||0}"></div>
+    <label class="chk"><input type="checkbox" id="wvSwLin" ${_wv(L,'wvSwLin')!==false?'checked':''}> Bir tekis tezlik (sekinlashmasdan)</label>
+    <button id="wvSwGo" class="primary" style="width:100%;justify-content:center;margin-top:6px">🚀 Qo'llash — playhead'dan boshlab</button>
+    <div class="hintline">◆ keyframe'lar yaratiladi — timeline'da surib yoki o'chirib tahrirlaysiz. Bu bo'lim istalgan yo'nalishda ishlaydi.</div>
+  </div>`;
+}
+function wvBind(L,box){
+  if(!L||L.type!=='shape'||L.shape!=='wave')return;
+  const q=s=>box.querySelector(s);
+  const re=()=>{seekDirty=true;renderProps();};
+  const sel=q('#wvStyle');if(sel)sel.onchange=()=>{saveHistory();const st=sel.value;L.wvStyle=st;Object.assign(L,WV_STYLE_DEF[st]||{});wvSize(L,st);re();};
+  box.querySelectorAll('[data-wvp]').forEach(b=>b.onclick=()=>{historyMaybe();const p=WV_PAL[+b.dataset.wvp][1];
+    setAnimProp(L,'fillColor',p[0]);setAnimProp(L,'grad2',p[1]);L.wvGlowC=p[2];re();});
+  box.querySelectorAll('[data-wvc]').forEach(el=>{el.oninput=()=>{const k=el.dataset.wvc;
+    if(k==='wvGlowC')L.wvGlowC=el.value;else setAnimProp(L,k,el.value);
+    const o=document.getElementById(k==='fillColor'?'pFillC':k==='grad2'?'pGrad2':'');if(o)o.value=el.value;seekDirty=true;};
+    el.onchange=()=>historyMaybe();});
+  box.querySelectorAll('[data-wvk]').forEach(el=>{el.oninput=()=>{const k=el.dataset.wvk,v=+el.value;
+    if(WV_KF.includes(k))setAnimProp(L,k,v);else L[k]=v;
+    const lb=document.getElementById('wvv_'+k);if(lb)lb.textContent=wvFmt(v,+el.step);seekDirty=true;};
+    el.onchange=()=>{historyMaybe();if(el.dataset.wvk==='wvSpeed')renderProps();};});
+  box.querySelectorAll('[data-wvflow]').forEach(b=>b.onclick=()=>{historyMaybe();const d=+b.dataset.wvflow;
+    const m=Math.abs(+_wv(L,'wvSpeed')||0)||Math.abs(WV_STYLE_DEF[L.wvStyle||'water'].wvSpeed||0.3);L.wvSpeed=d===0?0:d*m;re();});
+  const tp=q('#wvTaper');if(tp)tp.onchange=()=>{historyMaybe();L.wvTaper=tp.checked;seekDirty=true;};
+  box.querySelectorAll('[data-wvdir]').forEach(b=>b.onclick=()=>{L.wvSwAng=+b.dataset.wvdir;renderProps();});
+  const an=q('#wvSwAng');if(an)an.onchange=()=>{L.wvSwAng=((Math.round(+an.value)||0)%360+360)%360;renderProps();};
+  const du=q('#wvSwDur');if(du)du.onchange=()=>{L.wvSwDur=clamp(+du.value||3,0.2,120);};
+  const md=q('#wvSwMode');if(md)md.onchange=()=>{L.wvSwMode=md.value;};
+  const spn=q('#wvSwSpin');if(spn)spn.oninput=()=>{L.wvSwSpin=+spn.value;const lb=document.getElementById('wvv_wvSwSpin');if(lb)lb.textContent=spn.value;};
+  const ln=q('#wvSwLin');if(ln)ln.onchange=()=>{L.wvSwLin=ln.checked;};
+  const go=q('#wvSwGo');if(go)go.onclick=()=>{saveHistory();
+    const R=wvSweep(L,{ang:_wv(L,'wvSwAng'),dur:_wv(L,'wvSwDur'),mode:_wv(L,'wvSwMode'),spin:_wv(L,'wvSwSpin'),lin:_wv(L,'wvSwLin')!==false});
+    if(!R){toast('⚠ Element oxiriga juda yaqin — playhead\'ni element boshiga yaqinroq qo\'ying');return;}
+    try{renderTimeline();}catch(e){}renderProps();
+    toast(`🚀 ${R.t0.toFixed(1)}s → ${R.t1.toFixed(1)}s: ekran bo'ylab o'tish ◆ keyframe'lari qo'yildi`);};
+}
+
+/* ── Ro'yxatlarga qo'shish ── */
+(function(){
+  try{UI_SHAPES.push('wave');}catch(e){}
+  try{SHAPES.push({v:'wave',n:'🌊 To\'lqin (suv, nurli, ipak, chiziq, dengiz)'});}catch(e){}
+  for(const k of WV_KF)if(!KF_EXTRA.includes(k)){KF_EXTRA.push(k);KF_PAIRS.push([k,k]);}
+})();
+
+/* ── Motion Kit ── */
+function kitWave(st,o){
+  const T=kitShape({shape:'wave',wvStyle:st,animIn:'fade',inTime:0.6,customName:'To\'lqin'});
+  T.wvStyle=st;wvDefaults(T);T.x=o&&o.x!=null?o.x:state.W/2;T.y=o&&o.y!=null?o.y:(st==='layers'?state.H-T.h/2:state.H/2);
+  if(o)Object.assign(T,o);
+  return T;
+}
+function kitWaterSearch(){
+  const S=kitS(),W=state.W,H=state.H,cx=W/2,cy=H/2;
+  const bw=Math.round(Math.min(W*0.8,S*1.0)),bh=Math.round(S*0.13);
+  const wv=kitWave('water',{w:Math.round(bw*0.86),h:Math.round(bh*4.2),x:cx,y:cy,wvDrops:10,animIn:'zoom',inTime:0.7,customName:'Suv to\'lqini'});
+  const bar=kitShape({shape:'pill',w:bw,h:bh,x:cx,y:cy,radius:Math.round(bh/2),fill:'color',fillColor:'#f8fafc',fillA:0.94,
+    border:true,borderColor:'#cbd5e1',borderW:Math.max(2,Math.round(S*0.004)),borderA:1,
+    shOutC:'#64748b',shOutA:16,shOutB:Math.round(S*0.03),shOutY:Math.round(S*0.01),animIn:'springPop',inTime:0.5,customName:'Qidiruv paneli'});bar._off=0.25;
+  const fs=Math.round(bh*0.36),txt='Qidirish...';
+  const tx=kitText(txt,{x:cx-bw/2+bh*0.55+kitMeasure(txt,fs,500,'Inter')/2,y:cy,size:fs,font:'"Inter", sans-serif',weight:500,color:'#1e293b',
+    animIn:'typewriter',stagger:0.05,customName:'Yozuv'});tx._off=0.55;
+  const div=kitShape({shape:'rect',w:Math.max(2,Math.round(S*0.003)),h:Math.round(bh*0.5),x:cx+bw/2-bh*1.15,y:cy,fill:'color',fillColor:'#94a3b8',animIn:'fade',customName:'Ajratgich'});div._off=0.5;
+  const ic=kitIcon('search',Math.round(bh*0.42),'#0f172a',{x:cx+bw/2-bh*0.6,y:cy,animIn:'springPop',inTime:0.4,customName:'Qidiruv ikonka'});ic._off=0.6;
+  kitPlace([wv,bar,tx,div,ic],'💧 Suv ustidagi qidiruv',{dur:6,toast:'💧 Suv to\'lqini — uni tanlab turi, rangi, oqimi va tomchilarini o\'zgartiring'});
+}
+function kitLightWave(){
+  const S=kitS(),W=state.W,H=state.H,cx=W/2,cy=H/2;
+  const cw=Math.round(Math.min(W*0.8,S*0.9)),ch=Math.round(Math.min(H*0.8,S*0.9)),rad=Math.round(S*0.06);
+  const card=kitShape({shape:'rect',w:cw,h:ch,x:cx,y:cy,radius:rad,fill:'gradient',fillColor:'#f4f4f5',grad2:'#e4e4e7',
+    shOutC:'#000000',shOutA:22,shOutB:Math.round(S*0.06),shOutY:Math.round(S*0.025),animIn:'blurPop',inTime:0.6,customName:'Karta'});
+  const wv=kitWave('ribbon',{w:cw,h:Math.round(ch*0.6),x:cx,y:cy+ch/2-Math.round(ch*0.6)/2,radius:rad,animIn:'fade',inTime:0.9,customName:'Nurli to\'lqin'});wv._off=0.3;
+  const pills=[];const ph=Math.round(S*0.07),fs=Math.round(ph*0.36);
+  const row=(y,list)=>{let x=cx-cw/2+cw*0.08;list.forEach(([t,dark],i)=>{const pw=Math.round(kitMeasure(t,fs,600,'Inter')+ph*1.1);
+    const P=kitShape({shape:'pill',w:pw,h:ph,x:x+pw/2,y,radius:Math.round(ph/2),fill:'color',fillColor:dark?'#57575c':'#f4f4f5',
+      shOutC:'#000000',shOutA:dark?26:18,shOutB:Math.round(S*0.014),shOutY:Math.round(S*0.006),animIn:'springPop',inTime:0.45,customName:'Tugma'});P._off=0.5+i*0.08;
+    const T=kitText(t,{x:x+pw/2,y,size:fs,font:'"Inter", sans-serif',weight:600,color:dark?'#ffffff':'#27272a',animIn:'fade',customName:'Tugma matni'});T._off=0.55+i*0.08;
+    pills.push(P,T);x+=pw+ph*0.35;});};
+  row(cy-ch/2+ch*0.14,[['Oddiy',0],['Faol',1],['Nurli tugma',1]]);
+  row(cy-ch/2+ch*0.3,[['Tayyor',0],['Yuklanmoqda',1]]);
+  kitPlace([card,wv,...pills],'✨ Nurli to\'lqin kartasi',{dur:6,toast:'✨ Nurli to\'lqin — nur joyi va rangini o\'ng paneldan o\'zgartiring (◆ bilan nur qirra bo\'ylab yuradi)'});
+}
+function kitOcean(){const T=kitWave('layers',{animIn:'fade',inTime:0.8,customName:'Okean to\'lqinlari'});
+  kitPlace([T],'',{noGroup:true,dur:8,toast:'🌊 Qatlamli dengiz — qatlamlar soni, rangi va oqimini o\'zgartiring'});}
+function kitNeonLines(){const T=kitWave('lines',{animIn:'fade',inTime:0.8,customName:'Neon to\'lqin chiziqlari'});
+  kitPlace([T],'',{noGroup:true,dur:8,toast:'〰 Chiziqli to\'lqinlar — chiziqlar soni, tarqoqlik, nur'});}
+function kitSilk(){const T=kitWave('silk',{animIn:'fade',inTime:0.8,customName:'Ipak lenta'});
+  kitPlace([T],'',{noGroup:true,dur:8,toast:'🎐 Ipak lenta — kengligi, buralishi va ranglarini o\'zgartiring'});}
+try{KIT_ITEMS.push(
+  {cat:'ui',ico:'💧',n:'Suv ustidagi qidiruv paneli',d:'Shisha suyuqlik to\'lqini, atrofida tomchilar, ustida qidiruv paneli',run:kitWaterSearch,
+    s:['Qo\'shing','Suvni tanlab: turi, ranglari, oqimi, tomchilar soni']},
+  {cat:'ui',ico:'✨',n:'Nurli to\'lqin kartasi',d:'Yorug\' qirrali egilgan varaq, qirra bo\'ylab issiq nur',run:kitLightWave,
+    s:['Qo\'shing','To\'lqinni tanlab: "Nur joyi"ga ◆ qo\'ysangiz nur qirra bo\'ylab yuradi']},
+  {cat:'scene',ico:'🌊',n:'Okean to\'lqinlari (fon)',d:'Qatlamli dengiz — orqadagilar sekin, oldingilar tez oqadi',run:kitOcean,s:['Qo\'shing — qatlam va ranglarni tanlang']},
+  {cat:'scene',ico:'〰',n:'Neon to\'lqin chiziqlari',d:'Bir-biridan fazasi farq qiladigan nurli chiziqlar',run:kitNeonLines,s:['Qo\'shing — chiziqlar soni va nurini sozlang']},
+  {cat:'scene',ico:'🎐',n:'Ipak lenta',d:'Buraladigan, yaltiroq to\'lqinli lenta',run:kitSilk,s:['Qo\'shing — kenglik va buralishni sozlang']});}catch(e){}
+
+/* ⟪EXT-MODULES-BEGIN⟫ */
+/* ═══════════════════════════════════════════════════════════════════════════
+   ✍️ QO'LYOZMA (WRITE-ON) — matn qalam bilan yozilayotgandek paydo bo'ladi.
+   After Effects'dagi "harf ustidan pen bilan chizish → Trim Paths → Track
+   Matte" usuli, lekin avtomatik:
+   • Avto: harflar niqobga aylantiriladi → o'rta chizig'i (skelet) topiladi →
+     yozish tartibi tuziladi (chapdan o'ngga, uzluksiz harakat, i nuqtasi va
+     t chizig'i so'z oxirida) → har bir piksel o'z "yozilish vaqti"ni oladi.
+   • Qo'lda: sahnada harflar ustidan o'zingiz chizasiz — har bir chizish bitta
+     qalam harakati, tartib va yo'nalish aynan siz chizgandek.
+   • Qalam uchi (nuqta / nur / qalam), rangli iz (yangi siyoh), qalam
+     ko'tarilishidagi to'xtalish, chiqishda orqaga o'chirish.
+   ═══════════════════════════════════════════════════════════════════════════ */
+const HW_DEF={hwOrder:'auto',hwTip:'none',hwTipC:'#a3e635',hwTrail:false,hwTrailC:'#a3e635',hwTrailLen:6,hwLift:0.25,hwEase:'linear'};
+const HW_TIPS=[['none','Yo\'q (toza yozuv)'],['dot','● Siyoh nuqtasi'],['glow','✦ Porloq uch'],['pen','✏️ Qalam']];
+const _hw=(L,k)=>(L[k]!==undefined&&L[k]!==null)?L[k]:HW_DEF[k];
+var hwDraw=null;        // sahnada qo'lda chizish rejimidagi matn (id)
+var hwShowPath=false;   // yozish yo'lini sahnada ko'rsatish
+let _hwCur=null;        // hozir chizilayotgan chiziq
+const HW_NB8=[[-1,-1],[0,-1],[1,-1],[-1,0],[1,0],[-1,1],[0,1],[1,1]];
+
+function hwActive(L){return !!L&&L.type==='text'&&(L.animIn==='handwrite'||L.animOut==='handErase');}
+function hwEaseF(L,u){return _hw(L,'hwEase')==='smooth'?u*u*(3-2*u):u;}
+function hwProgress(L,local){
+  if(hwDraw===L.id)return 1;                 // chizish rejimida matn to'liq ko'rinadi
+  const inT=Math.max(0.05,L.inTime||1);
+  if(L.animIn==='handwrite'&&local<inT)return hwEaseF(L,clamp(local/inT,0,1));
+  const oT=Math.max(0.1,L.outTime||0.5);
+  if(L.animOut==='handErase'&&local>L.dur-oT)return 1-hwEaseF(L,clamp((local-(L.dur-oT))/oT,0,1));
+  return 1;
+}
+function hwAutoDur(L){const n=String(L.text||'').replace(/\s/g,'').length;return Math.round(clamp(n*0.24,1.2,8)*10)/10;}
+
+/* ── Niqob uchun "toza" matn: bezaksiz, effektsiz, qora ── */
+function hwPlain(L){
+  const P=Object.create(L);
+  P.text=String(textNow(L,L.dur||0));
+  Object.assign(P,{animIn:'none',animOut:'none',color:'#000000',tgrad:false,tshadow:0,tglow:0,tdepth:0,deco:'none',
+    caret:false,loops:null,motion:'none',fxBlur:0,countOn:false});
+  return P;
+}
+function hwSig(L){
+  const fs=tFontStr(L);let ok=1;try{ok=document.fonts.check(fs)?1:0;}catch(e){}
+  const man=_hw(L,'hwOrder')==='manual'&&Array.isArray(L.hwStrokes)&&L.hwStrokes.length;
+  return [textNow(L,L.dur||0),fs,L.tls||0,L.align||'c',ok,_hw(L,'hwLift'),man?('m'+(L.hwVer||0)+':'+L.hwStrokes.length):'a'].join('|');
+}
+function hwCache(L){
+  const sig=hwSig(L);
+  if(L._hwC&&L._hwC.sig===sig)return L._hwC;
+  const C=hwBuild(L);if(C)C.sig=sig;
+  Object.defineProperty(L,'_hwC',{value:C,writable:true,configurable:true,enumerable:false});
+  return C;
+}
+
+/* ── Zhang-Suen ingichkalash (skelet) ── */
+function hwThin(B,W,H){
+  const I=B.slice();let list=[];
+  for(let i=0;i<I.length;i++)if(I[i])list.push(i);
+  const del=[];let changed=true,guard=0;
+  while(changed&&guard++<200){
+    changed=false;
+    for(let pass=0;pass<2;pass++){
+      del.length=0;
+      for(const i of list){
+        if(!I[i])continue;
+        const p2=I[i-W],p3=I[i-W+1],p4=I[i+1],p5=I[i+W+1],p6=I[i+W],p7=I[i+W-1],p8=I[i-1],p9=I[i-W-1];
+        const b=p2+p3+p4+p5+p6+p7+p8+p9;if(b<2||b>6)continue;
+        const a=(!p2&&p3?1:0)+(!p3&&p4?1:0)+(!p4&&p5?1:0)+(!p5&&p6?1:0)+(!p6&&p7?1:0)+(!p7&&p8?1:0)+(!p8&&p9?1:0)+(!p9&&p2?1:0);
+        if(a!==1)continue;
+        if(pass===0){if(p2&&p4&&p6)continue;if(p4&&p6&&p8)continue;}
+        else{if(p2&&p4&&p8)continue;if(p2&&p6&&p8)continue;}
+        del.push(i);
+      }
+      for(const i of del)I[i]=0;
+      if(del.length)changed=true;
+    }
+    list=list.filter(i=>I[i]);
+  }
+  return I;
+}
+/* Qisqa "tikan" shoxchalarni olib tashlash (skelet shovqini) */
+function hwPrune(S,W,spur){
+  const NB=[-W-1,-W,-W+1,-1,1,W-1,W,W+1];
+  const deg=i=>{let d=0;for(const o of NB)d+=S[i+o];return d;};
+  for(let it=0;it<2;it++){
+    const ends=[];for(let i=W+1;i<S.length-W-1;i++)if(S[i]&&deg(i)===1)ends.push(i);
+    for(const e of ends){
+      if(!S[e])continue;
+      const path=[e];let prev=-1,cur=e,ok=false;
+      while(path.length<=spur){
+        let nx=-1,cnt=0;
+        for(const o of NB){const j=cur+o;if(S[j]&&j!==prev&&path.indexOf(j)<0){cnt++;nx=j;}}
+        if(cnt===0)break;
+        if(cnt>1||deg(nx)>=3){ok=true;break;}
+        prev=cur;cur=nx;path.push(cur);
+      }
+      if(ok&&path.length<=spur)for(const j of path)S[j]=0;
+    }
+  }
+}
+
+/* ── Asosiy hisob: niqob → skelet → yozish tartibi → har bir piksel vaqti ── */
+function hwBuild(L){
+  const fs=tFontStr(L),P=hwPlain(L);
+  const lines=P.text.split('\n'),size=Math.max(4,L.size),lineH=size*1.25,trk=(L.tls||0)*size;
+  const oldF=ctx.font;ctx.font=fs;
+  const bw=Math.max(1,...lines.map(ln=>tLW(fs,ln,trk)));
+  ctx.font=oldF;
+  const bh=lines.length*lineH,padX=size*0.75,padY=size*0.6;
+  const ex0={x0:-bw/2-padX,y0:-bh/2-padY,x1:bw/2+padX,y1:bh/2+padY};
+  let k=clamp(110/size,0.3,1.6);
+  const area=(ex0.x1-ex0.x0)*(ex0.y1-ex0.y0);
+  if(area*k*k>1.4e6)k=Math.sqrt(1.4e6/area);
+  const W=Math.ceil((ex0.x1-ex0.x0)*k)+2,H=Math.ceil((ex0.y1-ex0.y0)*k)+2,N=W*H;
+  const ex={x0:ex0.x0,y0:ex0.y0,x1:ex0.x0+W/k,y1:ex0.y0+H/k};
+  const c=document.createElement('canvas');c.width=W;c.height=H;
+  const g=c.getContext('2d',{willReadFrequently:true});
+  g.setTransform(k,0,0,k,-ex.x0*k,-ex.y0*k);
+  const old=ctx;ctx=g;try{drawText(P,(L.inTime||0)+0.01,0,1);}finally{ctx=old;}
+  const A=g.getImageData(0,0,W,H).data;
+  const B=new Uint8Array(N);
+  for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=y*W+x;B[i]=A[i*4+3]>=96?1:0;}
+  const NB=[-W-1,-W,-W+1,-1,1,W-1,W,W+1];
+  // chiziq qalinligi (chamfer masofa)
+  const D=new Float32Array(N);
+  for(let i=0;i<N;i++)D[i]=B[i]?1e6:0;
+  for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=y*W+x;if(!B[i])continue;
+    D[i]=Math.min(D[i],D[i-1]+1,D[i-W]+1,D[i-W-1]+1.414,D[i-W+1]+1.414);}
+  for(let y=H-2;y>0;y--)for(let x=W-2;x>0;x--){const i=y*W+x;if(!B[i])continue;
+    D[i]=Math.min(D[i],D[i+1]+1,D[i+W]+1,D[i+W+1]+1.414,D[i+W-1]+1.414);}
+  const S=hwThin(B,W,H);
+  let ds=0,dn=0;for(let i=0;i<N;i++)if(S[i]){ds+=D[i];dn++;}
+  const thick=dn?2*ds/dn:2;
+  hwPrune(S,W,Math.max(2,Math.round(thick*0.9)));
+  // har bir harf bo'lagida kamida bitta skelet nuqtasi (mayda nuqtalar yo'qolmasin)
+  {const lab=new Int32Array(N),st=[];let id=0;
+    for(let i=0;i<N;i++){if(!B[i]||lab[i])continue;id++;let has=false,sx=0,sy=0,n=0;const px=[];st.push(i);lab[i]=id;
+      while(st.length){const q=st.pop();px.push(q);if(S[q])has=true;sx+=q%W;sy+=(q/W)|0;n++;
+        for(const o of NB){const j=q+o;if(B[j]&&!lab[j]){lab[j]=id;st.push(j);}}}
+      if(!has){const cx=sx/n,cy=sy/n;let best=-1,bd=Infinity;for(const q of px){const d=(q%W-cx)**2+(((q/W)|0)-cy)**2;if(d<bd){bd=d;best=q;}}if(best>=0)S[best]=1;}}}
+  const manual=_hw(L,'hwOrder')==='manual'&&Array.isArray(L.hwStrokes)&&L.hwStrokes.length>0;
+  const liftPx=_hw(L,'hwLift')*size*0.6*k;
+  const margin=Math.max(2,Math.round(size*0.16*k));
+  let seq,sl,aux,strokes,total;
+  if(manual){
+    seq=[];sl=[];aux=[];strokes=[];let s=0,first=true;
+    for(const st of L.hwStrokes){
+      if(!Array.isArray(st)||!st.length)continue;
+      if(!first)s+=liftPx;first=false;
+      const a=seq.length;let px=null;
+      for(let j=0;j<st.length;j++){
+        const x=(st[j][0]*size-ex.x0)*k,y=(st[j][1]*size-ex.y0)*k;   // shrift o'lchamiga nisbatan saqlangan
+        if(px){const d=Math.hypot(x-px[0],y-px[1]),n=Math.max(1,Math.ceil(d));
+          for(let q=1;q<=n;q++){const u=q/n;seq.push([px[0]+(x-px[0])*u,px[1]+(y-px[1])*u]);s+=d/n;sl.push(s);aux.push(0);}}
+        else{seq.push([x,y]);sl.push(s);aux.push(0);}
+        px=[x,y];
+      }
+      strokes.push({a,b:seq.length});
+    }
+    total=Math.max(1e-6,s);
+  }else{
+    const R=hwOrderWalk(S,W,H,{lines:lines.length,lineHpx:lineH*k,topPx:(-bh/2-ex.y0)*k,liftPx,thick});
+    seq=R.seq.map(i=>[i%W,(i/W)|0]);sl=R.sl;aux=R.aux;strokes=R.strokes;total=Math.max(1e-6,R.total);
+  }
+  if(!seq.length)return null;
+  // ── har bir pikselga vaqt: eng yaqin skelet nuqtasi (harf ichida yurib) ──
+  const T=new Float32Array(N).fill(Infinity);
+  if(!manual){
+    const q=new Int32Array(N);let qh=0,qt=0;const od=new Uint8Array(N);
+    for(let j=0;j<seq.length;j++){const i=seq[j][1]*W+seq[j][0];if(T[i]===Infinity){T[i]=sl[j]/total;q[qt++]=i;}}
+    while(qh<qt){const cI=q[qh++],cx=cI%W,cy=(cI/W)|0;
+      for(let n=0;n<8;n++){const x=cx+HW_NB8[n][0],y=cy+HW_NB8[n][1];if(x<1||y<1||x>=W-1||y>=H-1)continue;
+        const j=y*W+x;if(T[j]!==Infinity)continue;
+        let d=0;if(!B[j]){d=od[cI]+1;if(d>margin)continue;}else if(od[cI]>0)continue;   // zaxiradan qaytib boshqa harfga kirmaydi
+        T[j]=T[cI];od[j]=d;q[qt++]=j;}}
+  }else{
+    // niqob + chekka zaxira hududi
+    const R=new Uint8Array(N),q=new Int32Array(N);let qh=0,qt=0;const od=new Uint8Array(N);
+    for(let i=0;i<N;i++)if(B[i]){R[i]=1;q[qt++]=i;}
+    while(qh<qt){const cI=q[qh++],cx=cI%W,cy=(cI/W)|0;
+      for(let n=0;n<8;n++){const x=cx+HW_NB8[n][0],y=cy+HW_NB8[n][1];if(x<1||y<1||x>=W-1||y>=H-1)continue;
+        const j=y*W+x;if(R[j])continue;const d=od[cI]+1;if(d>margin)continue;R[j]=1;od[j]=d;q[qt++]=j;}}
+    // eng yaqin chiziq nuqtasi (to'r bo'yicha tez qidiruv)
+    const G=8,gw=Math.ceil(W/G)+1,gh=Math.ceil(H/G)+1,cells=new Array(gw*gh);
+    for(let j=0;j<seq.length;j++){const cx=Math.floor(seq[j][0]/G),cy=Math.floor(seq[j][1]/G);
+      if(cx<0||cy<0||cx>=gw||cy>=gh)continue;const ci=cy*gw+cx;(cells[ci]||(cells[ci]=[])).push(j);}
+    for(let i=0;i<N;i++){if(!R[i])continue;const x=i%W,y=(i/W)|0,gx=Math.floor(x/G),gy=Math.floor(y/G);
+      let best=Infinity,bj=-1;
+      for(let r=0;r<Math.max(gw,gh);r++){
+        for(let yy=gy-r;yy<=gy+r;yy++){if(yy<0||yy>=gh)continue;
+          for(let xx=gx-r;xx<=gx+r;xx++){if(xx<0||xx>=gw)continue;if(r&&Math.abs(xx-gx)!==r&&Math.abs(yy-gy)!==r)continue;
+            const cl=cells[yy*gw+xx];if(!cl)continue;
+            for(const j of cl){const d=(seq[j][0]-x)**2+(seq[j][1]-y)**2;if(d<best){best=d;bj=j;}}}}
+        if(bj>=0&&(r*G)*(r*G)>best)break;
+      }
+      if(bj>=0)T[i]=sl[bj]/total;}
+  }
+  let n=0;for(let i=0;i<N;i++)if(T[i]!==Infinity)n++;
+  const idx=new Int32Array(n),Ti=new Float32Array(n);n=0;
+  for(let i=0;i<N;i++)if(T[i]!==Infinity){idx[n]=i;Ti[n]=T[i];n++;}
+  // uch (qalam) va yo'l ko'rinishi uchun: mahalliy koordinatadagi nuqtalar
+  const tipA=[];for(let j=0;j<seq.length;j++)if(!aux[j])tipA.push(ex.x0+(seq[j][0]+0.5)/k,ex.y0+(seq[j][1]+0.5)/k,sl[j]/total);
+  const tip=new Float32Array(tipA);
+  const paths=strokes.map(s=>{const o=[];for(let j=s.a;j<s.b;j++)if(!aux[j])o.push([ex.x0+(seq[j][0]+0.5)/k,ex.y0+(seq[j][1]+0.5)/k,sl[j]/total]);return o;}).filter(p=>p.length);
+  const mcv=document.createElement('canvas');mcv.width=W;mcv.height=H;const mg=mcv.getContext('2d');
+  const tcv=document.createElement('canvas');tcv.width=W;tcv.height=H;const tg=tcv.getContext('2d');
+  return {W,H,k,ex,idx,Ti,tip,paths,thick:thick/k,soft:1.6/total,mcv,mg,img:mg.createImageData(W,H),tcv,tg,timg:tg.createImageData(W,H),key:null,out:null,total,nStrokes:strokes.length};
+}
+
+/* Avto yozish tartibi: harf bo'laklari o'qish tartibida, har biri ichida
+   uzluksiz "qalam" yurishi (eng to'g'ri davom ettiruvchi qo'shni), tugaganda
+   qalam ko'tarilib eng yaqin chizilmagan joyga o'tadi. */
+function hwOrderWalk(S,W,H,o){
+  const N=W*H,NB=[-W-1,-W,-W+1,-1,1,W-1,W,W+1],DX=[-1,0,1,-1,1,-1,0,1],DY=[-1,-1,-1,0,0,1,1,1];
+  // bo'laklar
+  const lab=new Int32Array(N),comps=[];const st=[];
+  for(let i=0;i<N;i++){if(!S[i]||lab[i])continue;const C={pix:[],x0:1e9,x1:-1e9,y0:1e9,y1:-1e9,sy:0};
+    lab[i]=comps.length+1;st.push(i);
+    while(st.length){const q=st.pop();C.pix.push(q);const x=q%W,y=(q/W)|0;
+      if(x<C.x0)C.x0=x;if(x>C.x1)C.x1=x;if(y<C.y0)C.y0=y;if(y>C.y1)C.y1=y;C.sy+=y;
+      for(const off of NB){const j=q+off;if(S[j]&&!lab[j]){lab[j]=comps.length+1;st.push(j);}}}
+    C.cy=C.sy/C.pix.length;C.len=C.pix.length;C.h=C.y1-C.y0+1;
+    C.li=clamp(Math.floor((C.cy-o.topPx)/o.lineHpx),0,o.lines-1);comps.push(C);}
+  // qatorlar bo'yicha: asosiy bo'laklar chapdan o'ngga, mayda (nuqta, t chizig'i) — o'z so'zidan keyin
+  const order=[];
+  for(let li=0;li<o.lines;li++){
+    const cs=comps.filter(c=>c.li===li);if(!cs.length)continue;
+    const mxL=Math.max(...cs.map(c=>c.len)),mxH=Math.max(...cs.map(c=>c.h));
+    for(const c of cs)c.minor=(c.len<0.2*mxL&&c.h<0.35*mxH)||c.len<0.06*mxL;
+    const mains=cs.filter(c=>!c.minor).sort((a,b)=>a.x0-b.x0);
+    const att=new Map(mains.map(m=>[m,[]]));
+    for(const c of cs.filter(c=>c.minor)){
+      let best=null,bv=-Infinity;
+      for(const m of mains){const ov=Math.min(c.x1,m.x1)-Math.max(c.x0,m.x0);const v=ov>0?ov:-Math.abs((c.x0+c.x1)/2-(m.x0+m.x1)/2)-1e4;if(v>bv){bv=v;best=m;}}
+      if(best)att.get(best).push(c);else mains.push(c);
+    }
+    for(const m of mains){order.push(m);const a=att.get(m);if(a)order.push(...a.sort((p,q)=>p.x0-q.x0));}
+  }
+  const vis=new Uint8Array(N),seq=[],sl=[],aux=[],strokes=[];let s=0,pen=null;
+  const stamp=new Int32Array(N);let stv=0;const seqPos=new Int32Array(N).fill(-1);
+  const udeg=i=>{let d=0;for(const off of NB){const j=i+off;if(S[j]&&!vis[j])d++;}return d;};
+  for(const C of order){
+    let first=true;
+    while(true){
+      let sp=-1;
+      if(first){
+        let lx=Infinity,lp=-1;for(const i of C.pix){const sc=i%W+0.01*((i/W)|0);if(sc<lx){lx=sc;lp=i;}}
+        let best=Infinity;
+        for(const i of C.pix){let d=0;for(const off of NB)d+=S[i+off];
+          if(d===1){const sc=i%W+0.1*((i/W)|0);if(sc<best){best=sc;sp=i;}}}
+        if(sp<0||(sp%W)-(lp%W)>Math.max(4,o.thick*2.5))sp=lp;     // uch juda o'ngda bo'lsa — eng chap nuqtadan
+      }else{
+        // chizilmagan qolgan bo'laklar: eng chapdagisi (qalamga yaqinroq bo'lsa afzal) — yozuv chapdan o'ngga to'ldiriladi
+        stv++;let bestSub=null,bsc=Infinity,resid=false;
+        for(const i0 of C.pix){
+          if(vis[i0]||stamp[i0]===stv)continue;
+          const sub=[i0];stamp[i0]=stv;let mx=1e9,md=1e18;
+          for(let q=0;q<sub.length;q++){const cI=sub[q],x=cI%W,y=(cI/W)|0;if(x<mx)mx=x;const d=(x-pen[0])**2+(y-pen[1])**2;if(d<md)md=d;
+            for(const off of NB){const j=cI+off;if(S[j]&&!vis[j]&&stamp[j]!==stv){stamp[j]=stv;sub.push(j);}}}
+          if(sub.length<=Math.max(3,o.thick*1.3)){   // tugun atrofidagi mayda qoldiq — qo'shni vaqtini oladi, qalam ko'tarilmaydi
+            for(const i of sub){let tb=-1;for(let q=0;q<8;q++){const j=i+NB[q];if(S[j]&&vis[j]){const k2=seqPos[j];if(k2>=0&&(tb<0||sl[k2]<tb))tb=sl[k2];}}
+              vis[i]=1;seqPos[i]=seq.length;seq.push(i);sl.push(tb>=0?tb:s);aux.push(1);}
+            resid=true;continue;
+          }
+          const sc=mx+0.35*Math.sqrt(md);
+          if(sc<bsc){bsc=sc;bestSub=sub;}
+        }
+        if(!bestSub){if(resid)continue;break;}
+        let bE=Infinity;for(const i of bestSub){if(udeg(i)<=1){const sc=i%W+0.1*((i/W)|0);if(sc<bE){bE=sc;sp=i;}}}
+        if(sp<0){let b2=Infinity;for(const i of bestSub){const sc=i%W+0.01*((i/W)|0);if(sc<b2){b2=sc;sp=i;}}}
+      }
+      if(sp<0)break;
+      if(pen&&Math.hypot(sp%W-pen[0],((sp/W)|0)-pen[1])>o.thick*1.6)s+=o.liftPx;   // haqiqiy qalam ko'tarilishi (uzoqqa o'tish)
+      const a=seq.length;
+      let cI=sp;vis[cI]=1;seqPos[cI]=seq.length;seq.push(cI);sl.push(s);aux.push(0);
+      let dx=0,dy=1,steps=0;
+      while(true){
+        let bn=-1,bc=-Infinity,bk=-1;const dl=Math.hypot(dx,dy)||1;
+        for(let q=0;q<8;q++){const j=cI+NB[q];if(!S[j]||vis[j])continue;const l=(DX[q]&&DY[q])?1.4142:1;
+          const sc=(DX[q]*dx+DY[q]*dy)/(l*dl)-(l>1?0.02:0);if(sc>bc){bc=sc;bn=j;bk=q;}}
+        if(bn<0)break;
+        const stepL=(DX[bk]&&DY[bk])?1.4142:1;
+        // zinapoya piksellar (keyingi qadam bilan qo'shni) — shu qadam bilan birga
+        for(let q=0;q<8;q++){const j=cI+NB[q];if(j===bn||!S[j]||vis[j])continue;
+          if(Math.abs(j%W-bn%W)<=1&&Math.abs(((j/W)|0)-((bn/W)|0))<=1){vis[j]=1;seqPos[j]=seq.length;seq.push(j);sl.push(s+stepL*0.5);aux.push(1);}}
+        s+=stepL;vis[bn]=1;seqPos[bn]=seq.length;seq.push(bn);sl.push(s);aux.push(0);
+        if(steps===0){dx=DX[bk];dy=DY[bk];}else{dx=dx*0.55+DX[bk]*0.45;dy=dy*0.55+DY[bk]*0.45;}
+        steps++;cI=bn;
+      }
+      strokes.push({a,b:seq.length});
+      pen=[cI%W,(cI/W)|0];first=false;
+    }
+  }
+  return {seq,sl,aux,strokes,total:s};
+}
+
+/* ── Freym niqobi: vaqti ≤ p bo'lgan piksellar ochiq (yumshoq chekka bilan) ── */
+function hwMaskAt(C,p,trail){
+  const key=p.toFixed(5)+'|'+trail;
+  if(C.key===key)return C.out;
+  const n=C.idx.length,idx=C.idx,Ti=C.Ti,D=C.img.data,inv=1/C.soft;
+  const tr=trail>0?C.timg.data:null,tinv=trail>0?1/trail:0;
+  for(let j=0;j<n;j++){const i4=idx[j]*4,d=p-Ti[j];let a=d*inv+0.5;a=a<=0?0:(a>=1?1:a);D[i4+3]=a*255;
+    if(tr){let f=1-d*tinv;f=f<=0?0:(f>=1?1:f);tr[i4+3]=a*f*255;}}
+  C.mg.putImageData(C.img,0,0);if(tr)C.tg.putImageData(C.timg,0,0);
+  C.key=key;C.out={cv:C.mcv,tr:tr?C.tcv:null};
+  return C.out;
+}
+const _hwOff=[null,null];
+function hwOffCv(n,w,h){
+  let o=_hwOff[n];
+  if(!o){const c=document.createElement('canvas');o=_hwOff[n]={cv:c,g:c.getContext('2d')};}
+  if(o.cv.width<w||o.cv.height<h){o.cv.width=Math.max(w,o.cv.width);o.cv.height=Math.max(h,o.cv.height);}
+  const g=o.g;g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-over';g.globalAlpha=1;g.filter='none';
+  g.clearRect(0,0,w,h);return o;
+}
+/* drawText boshida chaqiriladi: qo'lyozma rejimida matnni o'zi chizadi */
+function hwDrawText(L,local,t,baseAlpha){
+  const p=hwProgress(L,local);
+  const P=Object.create(L);P.animIn='none';if(P.animOut==='handErase')P.animOut='none';
+  if(p>=0.9995){drawText(P,local,t,baseAlpha);return;}
+  if(p<=0.0005)return;
+  let C=null;try{C=hwCache(L);}catch(e){console.warn('hw',e);}
+  if(!C){drawText(P,local,t,baseAlpha);return;}
+  const M=ctx.getTransform();
+  const EW=C.ex.x1-C.ex.x0,EH=C.ex.y1-C.ex.y0;
+  let sc=Math.max(0.05,Math.sqrt(Math.abs(M.a*M.d-M.b*M.c)));
+  sc=Math.min(sc,4096/EW,4096/EH);
+  const ow=Math.max(1,Math.ceil(EW*sc)),oh=Math.max(1,Math.ceil(EH*sc));
+  const O=hwOffCv(0,ow,oh),g=O.g;
+  g.setTransform(sc,0,0,sc,-C.ex.x0*sc,-C.ex.y0*sc);
+  const old=ctx;ctx=g;try{drawText(P,local,t,baseAlpha);}finally{ctx=old;}
+  const trail=_hw(L,'hwTrail')?clamp(_hw(L,'hwTrailLen')/100,0.005,1):0;
+  const MK=hwMaskAt(C,p,trail);
+  g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.filter='none';g.imageSmoothingEnabled=true;
+  g.globalCompositeOperation='destination-in';g.drawImage(MK.cv,0,0,C.W,C.H,0,0,ow,oh);
+  if(MK.tr){   // 🟢 rangli iz — yangi yozilgan qism boshqa rangda, asta asl rangga o'tadi
+    const O2=hwOffCv(1,ow,oh),g2=O2.g;
+    g2.drawImage(O.cv,0,0,ow,oh,0,0,ow,oh);
+    g2.globalCompositeOperation='source-in';g2.fillStyle=_hw(L,'hwTrailC');g2.fillRect(0,0,ow,oh);
+    g2.globalCompositeOperation='destination-in';g2.drawImage(MK.tr,0,0,C.W,C.H,0,0,ow,oh);
+    g.globalCompositeOperation='source-over';g.drawImage(O2.cv,0,0,ow,oh,0,0,ow,oh);
+  }
+  g.globalCompositeOperation='source-over';
+  ctx.save();ctx.globalAlpha=1;ctx.filter='none';
+  ctx.drawImage(O.cv,0,0,ow,oh,C.ex.x0,C.ex.y0,EW,EH);
+  ctx.restore();
+  if(_hw(L,'hwTip')!=='none')try{hwTipDraw(L,C,p,baseAlpha,sc);}catch(e){}
+}
+/* Qalam uchi joyi va yo'nalishi */
+function hwTipAt(C,p){
+  const P=C.tip,n=P.length/3;if(!n)return null;
+  let lo=0,hi=n-1;if(P[2]>p)return null;
+  while(lo<hi){const m=(lo+hi+1)>>1;if(P[m*3+2]<=p)lo=m;else hi=m-1;}
+  if(p-P[lo*3+2]>C.soft*4&&lo<n-1)return null;          // qalam ko'tarilgan (bo'laklar orasida)
+  if(lo===n-1&&p-P[lo*3+2]>C.soft*4)return null;
+  const b=Math.max(0,lo-6);
+  return {x:P[lo*3],y:P[lo*3+1],a:Math.atan2(P[lo*3+1]-P[b*3+1],P[lo*3]-P[b*3])};
+}
+function hwTipDraw(L,C,p,alpha,sc){
+  const q=hwTipAt(C,p);if(!q)return;
+  const kind=_hw(L,'hwTip'),col=_hw(L,'hwTipC'),s0=L.size;
+  ctx.save();ctx.globalAlpha=clamp(alpha,0,1);ctx.filter='none';
+  if(kind==='dot'){
+    const r=Math.max(C.thick*0.6,s0*0.022);
+    ctx.shadowColor=col;ctx.shadowBlur=r*3*sc;ctx.fillStyle=col;
+    ctx.beginPath();ctx.arc(q.x,q.y,r,0,7);ctx.fill();
+  }else if(kind==='glow'){
+    const r=s0*0.17;const gr=ctx.createRadialGradient(q.x,q.y,0,q.x,q.y,r);
+    gr.addColorStop(0,'rgba(255,255,255,0.95)');gr.addColorStop(0.18,hexA(col,0.9));gr.addColorStop(1,hexA(col,0));
+    ctx.globalCompositeOperation='lighter';ctx.fillStyle=gr;ctx.beginPath();ctx.arc(q.x,q.y,r,0,7);ctx.fill();
+  }else if(kind==='pen'){
+    // qalam: uchi yozilayotgan nuqtada, korpusi o'ng-yuqoriga qiya (qo'lda ushlangandek)
+    const Lp=s0*0.95,wp=s0*0.12,ang=-0.85+Math.sin(q.a)*0.08;
+    ctx.translate(q.x,q.y);ctx.rotate(ang);
+    ctx.shadowColor='rgba(0,0,0,0.35)';ctx.shadowBlur=s0*0.06*sc;ctx.shadowOffsetY=s0*0.03*sc;
+    ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(wp*1.7,-wp/2);ctx.lineTo(Lp-wp*0.9,-wp/2);ctx.lineTo(Lp-wp*0.9,wp/2);ctx.lineTo(wp*1.7,wp/2);ctx.closePath();ctx.fill();
+    ctx.shadowColor='transparent';
+    ctx.fillStyle='rgba(0,0,0,0.18)';ctx.fillRect(wp*1.7,wp*0.12,Lp-wp*2.6,wp*0.38);
+    ctx.fillStyle='#cbd5e1';ctx.fillRect(Lp-wp*0.9,-wp/2,wp*0.45,wp);
+    ctx.fillStyle='#f472b6';ctx.beginPath();ctx.moveTo(Lp-wp*0.45,-wp/2);ctx.lineTo(Lp-wp*0.15,-wp/2);
+    ctx.quadraticCurveTo(Lp+wp*0.05,0,Lp-wp*0.15,wp/2);ctx.lineTo(Lp-wp*0.45,wp/2);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#f5d0a9';ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(wp*1.7,-wp/2);ctx.lineTo(wp*1.7,wp/2);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#1f2937';ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(wp*0.6,-wp*0.18);ctx.lineTo(wp*0.6,wp*0.18);ctx.closePath();ctx.fill();
+  }
+  ctx.restore();
+}
+
+/* ── Sahnada: yo'lni ko'rsatish va qo'lda chizish ── */
+function hwToScreen(L){
+  const B=getSelBox(L),a=(B.T.rotDeg||0)*Math.PI/180,s=B.T.scale||1,c=Math.cos(a),sn=Math.sin(a);
+  return (x,y)=>[B.T.x+(x*c-y*sn)*s,B.T.y+(x*sn+y*c)*s];
+}
+function hwOverlay(L){
+  if(!L||L.type!=='text')return;
+  const drawing=hwDraw===L.id;
+  if(!drawing&&!(hwShowPath&&hwActive(L)))return;
+  const f=hwToScreen(L),lw=Math.max(2,state.W/700),r=Math.max(7,state.W*0.0075);
+  let paths;
+  if(drawing){const z=L.size;paths=(Array.isArray(L.hwStrokes)?L.hwStrokes:[]).concat(_hwCur&&_hwCur.L===L?[_hwCur.pts]:[]).map(st=>st.map(q=>[q[0]*z,q[1]*z]));}
+  else{let C=null;try{C=hwCache(L);}catch(e){}if(!C)return;paths=C.paths;}
+  ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
+  paths.forEach((pt,i)=>{
+    if(!pt.length)return;
+    const col=drawing?'#a3e635':`hsl(${190+(i/Math.max(1,paths.length-1))*130},90%,60%)`;
+    ctx.strokeStyle='rgba(0,0,0,0.45)';ctx.lineWidth=lw+3;ctx.beginPath();
+    pt.forEach((q,j)=>{const [x,y]=f(q[0],q[1]);j?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.stroke();
+    ctx.strokeStyle=col;ctx.lineWidth=lw;ctx.stroke();
+    // yo'nalish strelkasi (oxirida)
+    if(pt.length>3){const [x1,y1]=f(pt[pt.length-1][0],pt[pt.length-1][1]),[x0,y0]=f(pt[Math.max(0,pt.length-5)][0],pt[Math.max(0,pt.length-5)][1]);
+      const a=Math.atan2(y1-y0,x1-x0),h=r*1.3;ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(x1+Math.cos(a)*h*0.6,y1+Math.sin(a)*h*0.6);
+      ctx.lineTo(x1+Math.cos(a+2.5)*h,y1+Math.sin(a+2.5)*h);ctx.lineTo(x1+Math.cos(a-2.5)*h,y1+Math.sin(a-2.5)*h);ctx.closePath();ctx.fill();}
+    // boshlanish nuqtasi + tartib raqami
+    const [sx,sy]=f(pt[0][0],pt[0][1]);
+    ctx.fillStyle=col;ctx.beginPath();ctx.arc(sx,sy,r,0,7);ctx.fill();
+    ctx.fillStyle='#0b0b0f';ctx.font=`700 ${Math.round(r*1.25)}px Inter, sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText(String(i+1),sx,sy+0.5);
+  });
+  ctx.restore();
+}
+function hwStageDown(L,e,toCanvas){
+  const B=getSelBox(L),a=-(B.T.rotDeg||0)*Math.PI/180,s=B.T.scale||1;
+  const z=Math.max(1,L.size);   // nuqtalar shrift o'lchami birligida (o'lcham/sifat o'zgarsa ham joyida qoladi)
+  const toL=p=>{const dx=p.x-B.T.x,dy=p.y-B.T.y;return [Math.round((dx*Math.cos(a)-dy*Math.sin(a))/s/z*1e4)/1e4,Math.round((dx*Math.sin(a)+dy*Math.cos(a))/s/z*1e4)/1e4];};
+  saveHistory();
+  _hwCur={L,pts:[toL(toCanvas(e))]};seekDirty=true;
+  const minD=0.012;
+  const move=ev=>{if(!_hwCur)return;const q=toL(toCanvas(ev)),l=_hwCur.pts[_hwCur.pts.length-1];
+    if(Math.hypot(q[0]-l[0],q[1]-l[1])>=minD){_hwCur.pts.push(q);seekDirty=true;}};
+  const up=()=>{removeEventListener('mousemove',move);removeEventListener('mouseup',up);
+    if(!_hwCur)return;let pts=_hwCur.pts;_hwCur=null;
+    if(pts.length===1)pts=[pts[0],[pts[0][0]+0.004,pts[0][1]+0.004]];   // bir bosish = nuqta (masalan, i ustidagi)
+    if(!Array.isArray(L.hwStrokes))L.hwStrokes=[];
+    L.hwStrokes.push(pts);L.hwOrder='manual';L.hwVer=(L.hwVer||0)+1;
+    seekDirty=true;renderProps();};
+  addEventListener('mousemove',move);addEventListener('mouseup',up);
+}
+addEventListener('keydown',e=>{if(e.key==='Escape'&&hwDraw!=null){hwDraw=null;_hwCur=null;seekDirty=true;try{renderProps();}catch(_){}}});
+
+function hwDrawPrep(L){   // chizish uchun: pauza, playhead element ichida, matn to'liq ko'rinadi
+  try{if(state.playing)setPlaying(false);}catch(e){}
+  if(state.time<L.start||state.time>L.start+L.dur)state.time=L.start+Math.min(L.dur*0.5,L.dur);
+  seekDirty=true;
+}
+/* ── Animatsiya tanlanganda: yozish vaqti matn uzunligiga moslanadi ── */
+function hwOnAnimSet(L){
+  if(!L||L.type!=='text'||L.animIn!=='handwrite')return;
+  if((L.inTime||0)<1.2)L.inTime=Math.max(L.inTime||0,hwAutoDur(L));
+  if(L.dur<L.inTime+0.6){L.dur=Math.round((L.inTime+1.2)*10)/10;if(state.duration<L.start+L.dur)state.duration=L.start+L.dur;}
+}
+
+/* ── Panel ── */
+function hwSec(L){
+  const on=L.animIn==='handwrite',er=L.animOut==='handErase',act=on||er;
+  const man=_hw(L,'hwOrder')==='manual',ns=Array.isArray(L.hwStrokes)?L.hwStrokes.length:0,drawing=hwDraw===L.id;
+  const sl=(k,n,mn,mx,st,u,v)=>`<div class="field"><label>${n}: <b id="hwv_${k}">${v}</b>${u}</label><input type="range" data-hwk="${k}" data-def="${HW_DEF[k]??''}" min="${mn}" max="${mx}" step="${st}" value="${v}"></div>`;
+  const body=!act?`<div class="hintline">Matn After Effects'dagidek qalam bilan yozilayotgandek paydo bo'ladi — harflar o'z chizig'i bo'ylab, ketma-ket. Eng chiroylisi qo'lyozma shriftlarda (Great Vibes, Allura, Mr Dafoe...).</div>
+      <button id="hwOn" class="primary" style="width:100%;justify-content:center">✍️ Qo'lyozma animatsiyasini yoqish</button>`:
+    `${on?`<div class="field"><label>Yozish davomiyligi: <b id="hwv_inTime">${(+L.inTime||1).toFixed(1)}</b>s</label>
+        <input type="range" id="hwInT" min="0.4" max="20" step="0.1" value="${+L.inTime||1}"></div>`:''}
+     <div class="field"><label>Yozish yo'li</label>
+       <div class="hw-seg"><button data-hwo="auto" class="${!man?'on':''}">🤖 Avto (harf skeleti)</button><button data-hwo="manual" class="${man?'on':''}">✏️ O'zim chizaman</button></div></div>
+     ${man?`<div class="hw-man">
+        <div class="hintline">${drawing?'<b>Chizish rejimi yoqiq.</b> Sahnada harflar ustidan, yozish tartibida sichqoncha bilan chizing. Har bir chizish = bitta qalam harakati. Bir bosish = nuqta. Tugatish: ✓ yoki Esc.':`Chizilgan: <b>${ns}</b> ta qalam harakati.${ns?'':' Avval chizing — hozircha avto yo\'l ishlatiladi.'}`}</div>
+        <div class="row2"><button id="hwDrawBtn" class="${drawing?'primary':''}" style="justify-content:center">${drawing?'✓ Tugatish':'✏️ Chizishni boshlash'}</button>
+          <button id="hwUndo" style="justify-content:center" ${ns?'':'disabled'}>↶ Oxirgisini o'chirish</button></div>
+        <button id="hwClear" style="width:100%;justify-content:center;margin-top:4px" ${ns?'':'disabled'}>🗑 Hammasini tozalash</button></div>`:''}
+     <label class="chk"><input type="checkbox" id="hwShow" ${hwShowPath?'checked':''}> Yozish yo'lini sahnada ko'rsatish (raqam = tartib)</label>
+     <div class="row2"><div class="field"><label>Qalam uchi</label><select id="hwTip">${HW_TIPS.map(([v,n])=>`<option value="${v}" ${_hw(L,'hwTip')===v?'selected':''}>${n}</option>`).join('')}</select></div>
+       <div class="field"><label>Uch rangi</label><input type="color" id="hwTipC" value="${_hw(L,'hwTipC')}"></div></div>
+     <label class="chk"><input type="checkbox" id="hwTrail" ${_hw(L,'hwTrail')?'checked':''}> 🟢 Rangli iz — yangi yozilgan qism boshqa rangda</label>
+     ${_hw(L,'hwTrail')?`<div class="row2"><div class="field"><label>Iz rangi</label><input type="color" id="hwTrailC" value="${_hw(L,'hwTrailC')}"></div>
+       ${sl('hwTrailLen','Iz uzunligi',1,60,1,'%',_hw(L,'hwTrailLen'))}</div>`:''}
+     ${sl('hwLift','Qalam ko\'tarilishida to\'xtash',0,2,0.05,'',_hw(L,'hwLift'))}
+     <div class="field"><label>Tezlik</label><select id="hwEase"><option value="linear" ${_hw(L,'hwEase')==='linear'?'selected':''}>Bir tekis (tabiiy qo'l)</option><option value="smooth" ${_hw(L,'hwEase')==='smooth'?'selected':''}>Sekin boshlanib, sekin tugaydi</option></select></div>
+     <label class="chk"><input type="checkbox" id="hwErase" ${er?'checked':''}> Oxirida orqaga o'chirilsin (chiqish)</label>
+     ${on?'':`<button id="hwOn" style="width:100%;justify-content:center;margin-top:4px">✍️ Kirishni ham qo'lyozma qilish</button>`}
+     ${on?`<button id="hwOff" style="width:100%;justify-content:center;margin-top:4px">✕ Qo'lyozmani o'chirish</button>`:''}`;
+  return sec('✍️ Qo\'lyozma (qalam bilan yozish)',body,act);
+}
+function hwBind(L,box){
+  if(!L||L.type!=='text')return;
+  const q=s=>box.querySelector(s);
+  const re=()=>{seekDirty=true;renderProps();};
+  const inv=()=>{L.hwVer=(L.hwVer||0)+1;seekDirty=true;};
+  box.querySelectorAll('#hwOn').forEach(b=>b.onclick=()=>{saveHistory();L.animIn='handwrite';
+    if((L.inTime||0)<1)L.inTime=hwAutoDur(L);hwOnAnimSet(L);try{renderTimeline();}catch(e){}renderProps();previewLayer(L);});
+  const off=q('#hwOff');if(off)off.onclick=()=>{saveHistory();L.animIn='fade';L.inTime=Math.min(L.inTime||0.5,0.6);if(L.animOut==='handErase')L.animOut='fade';if(hwDraw===L.id)hwDraw=null;re();};
+  const it=q('#hwInT');if(it){it.oninput=()=>{L.inTime=+it.value;const b=document.getElementById('hwv_inTime');if(b)b.textContent=(+it.value).toFixed(1);
+      if(L.dur<L.inTime+0.3)L.dur=Math.round((L.inTime+0.8)*10)/10;seekDirty=true;};it.onchange=()=>{historyMaybe();try{renderTimeline();}catch(e){}};}
+  box.querySelectorAll('[data-hwo]').forEach(b=>b.onclick=()=>{historyMaybe();L.hwOrder=b.dataset.hwo;
+    if(L.hwOrder==='manual'&&!(Array.isArray(L.hwStrokes)&&L.hwStrokes.length)){hwDraw=L.id;hwDrawPrep(L);toast('✏️ Harflar ustidan yozish tartibida chizing — har bir chizish bitta qalam harakati');}
+    if(L.hwOrder==='auto'&&hwDraw===L.id)hwDraw=null;inv();re();});
+  const db=q('#hwDrawBtn');if(db)db.onclick=()=>{hwDraw=hwDraw===L.id?null:L.id;if(hwDraw!=null)hwDrawPrep(L);re();};
+  const ud=q('#hwUndo');if(ud)ud.onclick=()=>{saveHistory();if(Array.isArray(L.hwStrokes))L.hwStrokes.pop();inv();re();};
+  const cl=q('#hwClear');if(cl)cl.onclick=()=>{saveHistory();L.hwStrokes=[];inv();re();};
+  const sh=q('#hwShow');if(sh)sh.onchange=()=>{hwShowPath=sh.checked;seekDirty=true;};
+  const tp=q('#hwTip');if(tp)tp.onchange=()=>{historyMaybe();L.hwTip=tp.value;seekDirty=true;};
+  const tc=q('#hwTipC');if(tc){tc.oninput=()=>{L.hwTipC=tc.value;seekDirty=true;};tc.onchange=()=>historyMaybe();}
+  const tr=q('#hwTrail');if(tr)tr.onchange=()=>{historyMaybe();L.hwTrail=tr.checked;re();};
+  const trc=q('#hwTrailC');if(trc){trc.oninput=()=>{L.hwTrailC=trc.value;seekDirty=true;};trc.onchange=()=>historyMaybe();}
+  box.querySelectorAll('[data-hwk]').forEach(el=>{el.oninput=()=>{const k=el.dataset.hwk;L[k]=+el.value;const b=document.getElementById('hwv_'+k);if(b)b.textContent=el.value;seekDirty=true;};
+    el.onchange=()=>historyMaybe();});
+  const ee=q('#hwEase');if(ee)ee.onchange=()=>{historyMaybe();L.hwEase=ee.value;seekDirty=true;};
+  const er=q('#hwErase');if(er)er.onchange=()=>{historyMaybe();if(er.checked){L.animOut='handErase';L.outTime=Math.max(L.outTime||0,Math.min(3,(L.inTime||1.5)*0.6));
+      if(L.dur<(L.inTime||0)+L.outTime+0.3)L.dur=Math.round(((L.inTime||0)+L.outTime+0.8)*10)/10;}
+    else if(L.animOut==='handErase')L.animOut='fade';try{renderTimeline();}catch(e){}re();};
+}
+
+/* ── Ro'yxatlarga qo'shish ── */
+(function(){
+  try{if(!TEXT_ANIMS.some(a=>a.v==='handwrite'))TEXT_ANIMS.unshift({v:'handwrite',n:'✍️ Qo\'lyozma — qalam bilan yoziladi'});}catch(e){}
+  try{if(!ANIMS_OUT.some(a=>a.v==='handErase'))ANIMS_OUT.push({v:'handErase',n:'✍️ Qo\'lyozma — orqaga o\'chiriladi'});}catch(e){}
+  try{TEXT_PRESETS.push({v:'kitHand',n:'✍️ Qo\'lyozma imzo (qalam bilan yoziladi)',a:{font:'"Great Vibes", cursive',weight:400,color:'#ffffff',tshadow:0,upper:false,animIn:'handwrite',inTime:3,tdepth:0,italic:false,tls:0}});}catch(e){}
+})();
+
+/* ── Motion Kit: qo'lyozma yozuv + ostidan chizilgan chiziq ── */
+function kitHandwrite(){
+  const S=kitS(),W=state.W,H=state.H,cx=W/2,cy=H/2;
+  const fs=Math.round(S*0.26);
+  const T=kitText('Motion',{x:cx,y:cy-S*0.02,size:fs,font:'"Great Vibes", cursive',weight:400,color:'#ffffff',animIn:'handwrite',inTime:3,
+    animOut:'fade',outTime:0.4,customName:'Qo\'lyozma'});
+  T.hwTrail=true;T.hwTrailC='#a3e635';T.hwTrailLen=7;T.hwTip='none';
+  const sw=kitShape({shape:'swoosh',w:Math.round(fs*2.6),h:Math.round(fs*0.32),x:cx+fs*0.15,y:cy+fs*0.48,fill:'color',fillColor:'#a3e635',
+    borderW:Math.max(2,Math.round(S*0.005)),animIn:'drawOn',inTime:0.7,customName:'Chizilgan chiziq'});sw._off=3.05;
+  kitPlace([T,sw],'✍️ Qo\'lyozma yozuv',{dur:6,toast:'✍️ Matnni o\'zgartiring — yozilish yo\'li avtomatik topiladi. "✍️ Qo\'lyozma" bo\'limida qalam uchi, rangli iz va qo\'lda chizish bor'});
+}
+try{KIT_ITEMS.push({cat:'txt',ico:'✍️',n:'Qo\'lyozma yozuv (qalam bilan)',d:'Matn harf chiziqlari bo\'ylab qalam bilan yozilgandek paydo bo\'ladi, keyin ostidan chiziq chiziladi',run:kitHandwrite,
+  s:['Qo\'shing va matnni o\'zgartiring','"✍️ Qo\'lyozma" bo\'limida: qalam uchi, rangli iz, qo\'lda chizish']});}catch(e){}
+/* ⟪EXT-MODULES-END⟫ */
 function drawShape(L,local,t,baseAlpha){
   const fx=objectFX(L,local,t);
   applyWalls(L,fx,L.w,L.h,local);
@@ -17413,6 +18397,7 @@ function measW(fontStr,str){
   return v;
 }
 function drawText(L,local,t,baseAlpha){
+  if(L.animIn==='handwrite'||L.animOut==='handErase'){hwDrawText(L,local,t,baseAlpha);return;}   // ✍️ qo'lyozma
   ctx.font=tFontStr(L);
   ctx.textBaseline='middle';
   const oT=Math.max(L.outTime,0.1);
@@ -18804,6 +19789,7 @@ function renderComp(noOv){
       ctx.restore();
       void pts;
       if(L.type==='shape'&&L.shape==='pen')drawPenHandles(L);
+      if(L.type==='text')try{hwOverlay(L);}catch(e){}
       // ⚓ Anchor point belgisi (agar markazda bo'lmasa) — sariq ⊕
       if(L.anchorX||L.anchorY){
         const _ab=layerBounds(L);
@@ -21501,7 +22487,7 @@ function borderBlock(L){
       <input type="range" id="pBHue" min="0" max="360" value="${Math.round(L.borderHue||0)}"></div>
 `:''}
     ${(L.borderSpin||L.borderGlowOn||L.borderSparkOn||L.borderRunOn)?`<div class="hintline" style="margin-top:6px">⚠ Bu elementda eski nur / aylanuvchi chegara effekti yoqilgan. <button id="pOldGlowOff" style="padding:2px 8px;font-size:11px">O'chirish</button></div>`:''}
-    ${(L.type==='shape'||L.type==='video'||L.type==='image')?`<hr style="border:none;border-top:1px solid var(--border);margin:10px 0">${agBlock(L)}`:''}
+    ${((L.type==='shape'&&!UI_SHAPES.includes(L.shape)&&!ANNOT.includes(L.shape)&&!(typeof REEL_SHAPES!=='undefined'&&REEL_SHAPES.includes(L.shape)))||L.type==='video'||L.type==='image')?`<hr style="border:none;border-top:1px solid var(--border);margin:10px 0">${agBlock(L)}`:''}
     <hr style="border:none;border-top:1px solid var(--border);margin:10px 0">
     <div style="font-weight:700;font-size:11px;margin:2px 0 6px;letter-spacing:.4px;color:var(--accent2)">🎨 SOYALAR (STYLE)</div>
     <div class="hintline">Hammasi standart holatda <b>0</b> — hech qanday soya chizilmaydi. Kerak bo'lganini o'zingiz yoqasiz. CSS <code>box-shadow</code> kabi ishlaydi.</div>
@@ -21829,6 +22815,7 @@ function renderProps(){
         <label class="chk"><input type="checkbox" id="pWall" ${L.wallBounce?'checked':''}> 🧱 Kadrdan chiqmasin (matn bloki kadr ichida qoladi)</label>
         <div class="field"><label>Harf kechikishi: <b id="pStagV">${L.stagger.toFixed(2)}</b>s</label>
           <input type="range" id="pStag" min="0" max="0.2" step="0.01" value="${L.stagger}"></div>`,true)+
+      (typeof hwSec==='function'?hwSec(L):'')+
       transformBlock(L)+maskBlock(L)+featherBlock(L)+timingBlock(L);
   }
   else if(L.type==='progress'){
@@ -22409,6 +23396,7 @@ function renderProps(){
   box.querySelectorAll('.anim-grid .ag').forEach(b=>b.onclick=()=>{
     historyMaybe();
     L.animIn=b.dataset.v;
+    try{hwOnAnimSet(L);}catch(e){}
     // Darhol preview
     state.time=L.start;
     seekDirty=true;
@@ -22534,6 +23522,8 @@ function renderProps(){
     renderProps();});
   fxBind(L,box);
   try{agBind(L,box);}catch(e){console.warn('agBind',e);}
+  try{wvBind(L,box);}catch(e){console.warn('wvBind',e);}
+  try{hwBind(L,box);}catch(e){console.warn('hwBind',e);}
   on('pOldGlowOff','onclick',()=>{L.borderSpin=false;L.borderGlowOn=false;L.borderSparkOn=false;L.borderRunOn=false;seekDirty=true;renderProps();toast('Eski nur effektlari o\'chirildi');});
   on('pFillC','oninput',e=>{setAnimProp(L,'fillColor',e.target.value);seekDirty=true;lookPendUI(L);});
   on('pGrad2','oninput',e=>{setAnimProp(L,'grad2',e.target.value);seekDirty=true;lookPendUI(L);});
@@ -23297,7 +24287,7 @@ function bindBg(){
   const pBgPatA=document.getElementById('pBgPatA');
   if(pBgPatA)pBgPatA.oninput=e=>{state.bgPatA=+e.target.value;const v=document.getElementById('pBgPatAV');if(v)v.textContent=e.target.value;};
 }
-function previewLayer(L){state.time=L.start;seekDirty=true;setPlaying(true);}
+function previewLayer(L){try{hwOnAnimSet(L);}catch(e){}state.time=L.start;seekDirty=true;setPlaying(true);}
 
 /* ================= TIMELINE (track tizimi) ================= */
 const tlWrap=document.getElementById('tlWrap');
@@ -23912,6 +24902,7 @@ document.getElementById('inDuration').onchange=e=>{
     if(camToolOn&&getCam().on){camToolMouse(e);return;}   // 🎥 Kamera asbobi
     const p=toCanvas(e);
     const sel=state.layers.find(x=>x.id===state.selected);
+    if(hwDraw!=null&&sel&&sel.id===hwDraw&&sel.type==='text'&&e.button===0){hwStageDown(sel,e,toCanvas);e.preventDefault();return;}   // ✍️ qo'lda yozish yo'li
     // O'NG TUGMA = quti ichidagi videoni surish (Mac/Windows'da ham ishonchli)
     if(e.button===2){
       if(sel&&sel.type!=='audio'&&maskActiveAt(sel,clamp(state.time-sel.start,0,sel.dur))){
