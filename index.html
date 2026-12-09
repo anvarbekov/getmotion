@@ -423,6 +423,7 @@
   .tl-bar .kfd:hover{background:#a78bfa;}
   .tl-bar .kfd.selk{background:#f472b6; border-color:#fff; transform:rotate(45deg) scale(1.25);}
   /* 🎬 Montaj Pro */
+  .tl-bar.tl-ov{outline:2px dashed #ef4444; outline-offset:-1px; opacity:.75;}
   .tl-bar .ed-cv{position:absolute; left:0; top:0; width:100%; height:100%; pointer-events:none; border-radius:inherit; opacity:.92;}
   .tl-bar .ed-tx{position:relative; z-index:1; overflow:hidden; text-overflow:ellipsis; text-shadow:0 1px 2px rgba(0,0,0,.85),0 0 4px rgba(0,0,0,.6); font-weight:600;}
   .tl-bar.ed-hid{opacity:.32; filter:grayscale(.7);}
@@ -855,7 +856,7 @@
 <body>
 
 <header>
-  <div class="logo"><span class="mark">G</span>GetMotion <small>8.8.0</small></div>
+  <div class="logo"><span class="mark">G</span>GetMotion <small>8.8.1</small></div>
   <select class="hsel" id="selAspect" title="Video formati">
     <option value="16:9">16:9 · Landshaft</option>
     <option value="9:16">9:16 · Stories / Reels</option>
@@ -3291,7 +3292,7 @@ async function generateCaptions(L){
       T.stagger=0.09;
       T.start=clamp(s0,0,state.duration-0.3);
       T.dur=clamp(s1-s0+0.12,0.4,state.duration-T.start);
-      T.track=capTrack;
+      T.track=capTrack;T.cap=1;
       fitCaptionLayer(T); // ekran kengligiga sig'dirish (chetdan ~10-15px ichkarida)
       if(L.capStyle==='pill')capPillStyle(T);
       state.layers.push(T);
@@ -19395,6 +19396,86 @@ addEventListener('keydown',e=>{
     ['edFreeze','❄ Kadrni muzlatish (freeze frame)',()=>edFreeze()],['edBlade','✂ Barcha qatorlarni kesish',()=>edBladeAll()],
     ['edMark','🚩 Marker qo\'yish',()=>{if(edAddMarker(state.time))renderTimeline();}]);}catch(e){}},0);
 })();
+
+/* ═══ 🚫 Bir qatorda HECH QACHON ikki klip ustma-ust tushmaydi ═══
+   • Surish: joy yetmasa klip qizil ramka bilan ko'rsatiladi; qo'yilganda o'z qatoriga
+     (joy bo'lsa) qaytadi, aks holda shu qator ustida yangi qator ochiladi.
+   • Chetidan cho'zish/qisqartirish: qo'shni klipga yetganda to'xtaydi.
+   • Boshqa har qanday o'zgarishdan keyin (davomiylik, tezlik, nusxa, eski loyiha…)
+     timeline chizilishidan oldin avtomatik tekshiriladi va tuzatiladi. */
+let _tlDragging=false,_tlPrefer=null,_tlOrig=null,_tlOrigOrder=null;
+function tlDragBegin(ids,order){_tlDragging=true;_tlPrefer=new Set(ids);_tlOrig=new Map(state.layers.filter(l=>ids.includes(l.id)).map(l=>[l.id,l.track]));_tlOrigOrder=(order||trackList()).slice();}
+function tlDragFinish(fn){_tlDragging=false;try{fn&&fn();}finally{_tlPrefer=null;_tlOrig=null;_tlOrigOrder=null;}}
+function tlFits(L,tr){return !state.layers.some(o=>o!==L&&o.track===tr&&o.start<L.start+L.dur-0.005&&o.start+o.dur>L.start+0.005);}
+function tlIsCapTrack(tr,arr){try{if(capTracks.includes(tr))return true;}catch(e){}return arr.some(l=>l.cap);}
+/* Klipni bo'sh qatorga o'tkazish: avval asl qatori (surishda), bo'lmasa shu qator USTIDA yangi qator */
+function tlMoveFree(M,tr){
+  const order=trackList().slice();
+  const o0=_tlOrig&&_tlOrig.get(M.id);
+  if(o0!=null&&o0!==tr&&tlFits(M,o0)){
+    if(!order.includes(o0)){
+      // bo'shab qolgan asl qator tartibdan chiqib ketgan — eski o'rniga qaytariladi
+      let at=0;const oo=_tlOrigOrder||[];const k=oo.indexOf(o0);
+      for(let j=k-1;j>=0;j--){const p=order.indexOf(oo[j]);if(p>=0){at=p+1;break;}}
+      order.splice(at,0,o0);state.trackOrder=order;
+    }
+    M.track=o0;return 'orig';
+  }
+  const nt=trackSeq++;const i=order.indexOf(tr);
+  order.splice(i<0?0:i,0,nt);state.trackOrder=order;M.track=nt;return 'new';
+}
+function tlFixOverlaps(){
+  if(!state.layers||state.layers.length<2)return 0;
+  const EPS=0.005,TINY=0.08;
+  const sel=new Set([state.selected,...(state.multi||[])]);
+  let fixes=0,movedPref=0,guard=0,again=true;
+  while(again&&guard++<400){
+    again=false;
+    const byTr=new Map();
+    for(const l of state.layers){
+      if(l.track==null||!Number.isFinite(l.start)||!Number.isFinite(l.dur))continue;
+      let a=byTr.get(l.track);if(!a)byTr.set(l.track,a=[]);a.push(l);
+    }
+    outer:for(const [tr,arr] of byTr){
+      if(arr.length<2)continue;
+      arr.sort((a,b)=>a.start-b.start||a.id-b.id);
+      let A=arr[0];
+      for(let i=1;i<arr.length;i++){
+        const B=arr[i],ov=A.start+A.dur-B.start;
+        if(ov>EPS){
+          const canTrim=B.start-A.start>=0.1;
+          const pA=_tlPrefer?_tlPrefer.has(A.id):false,pB=_tlPrefer?_tlPrefer.has(B.id):false;
+          let act;
+          if(ov<=TINY&&canTrim)act='trim';                                   // yaxlitlash/magnit farqi
+          else if(pA||pB)act=pB?'B':'A';                                     // surilgan/cho'zilgan klip joy topadi
+          else if(canTrim&&(tlIsCapTrack(tr,arr)||(A.type==='text'&&B.type==='text'&&ov<=0.5&&ov<A.dur*0.5)))act='trim';   // subtitrlar ketma-ket
+          else if(sel.has(B.id))act='B';else if(sel.has(A.id))act='A';else act='B';
+          if(act==='trim')A.dur=Math.max(0.1,B.start-A.start);
+          else{const M=act==='A'?A:B;tlMoveFree(M,tr);if(_tlPrefer&&_tlPrefer.has(M.id))movedPref++;}
+          fixes++;again=true;break outer;
+        }
+        if(B.start+B.dur>A.start+A.dur)A=B;
+      }
+    }
+  }
+  if(movedPref)setTimeout(()=>toast('↕ U joyda bo\'sh o\'rin yo\'q — klip ustma-ust tushmasligi uchun boshqa qatorga qo\'yildi'),0);
+  return fixes;
+}
+/* Drag paytida: sig'maydigan joyda klip qizil chiziq bilan belgilanadi */
+function tlMarkOv(ids){
+  for(const id of ids){
+    const L=state.layers.find(x=>x.id===id);const b=document.querySelector(`#tlRows .tl-bar[data-id="${id}"]`);
+    if(L&&b)b.classList.toggle('tl-ov',!tlFits(L,L.track));
+  }
+}
+/* Chetni cho'zish chegaralari: shu qatordagi qo'shni kliplar */
+function tlNeighbors(L){
+  let prevEnd=0,nextStart=Infinity;
+  for(const o of state.layers){if(o===L||o.track!==L.track)continue;
+    if(o.start>=L.start+0.001)nextStart=Math.min(nextStart,o.start);
+    else prevEnd=Math.max(prevEnd,o.start+o.dur);}
+  return {prevEnd,nextStart};
+}
 /* ⟪EXT-MODULES-END⟫ */
 function drawShape(L,local,t,baseAlpha){
   const fx=objectFX(L,local,t);
@@ -23397,6 +23478,7 @@ document.getElementById('btnEdPro').onclick=e=>edMenu(e.currentTarget);
         const starts=new Map(members.map(l=>[l.id,l.start]));
         const trackStarts=new Map(members.map(l=>[l.id,l.track]));
         const dispSnap=disp0.slice();
+        tlDragBegin(members.map(m=>m.id),dispSnap);
         const startX=e.clientX, startY=e.clientY;
         let dMin=-Infinity,dMax=Infinity;
         for(const gl of members){
@@ -23427,7 +23509,7 @@ document.getElementById('btnEdPro').onclick=e=>edMenu(e.currentTarget);
           delta=clamp(delta+bs,dMin,dMax);
           for(const gl of members)gl.start=starts.get(gl.id)+delta;
           // ↕ Vertikal: qatorlarni birga siljitish (chegaradan chiqmaydi)
-          let rowShift=Math.round((ev.clientY-startY)/rowH());
+          const _dy=ev.clientY-startY;let rowShift=Math.sign(_dy)*Math.floor((Math.abs(_dy)+rowH()*0.4)/rowH());
           rowShift=clamp(rowShift,-minRow,dispSnap.length-1-maxRow);
           let vChanged=false;
           for(const gl of members){
@@ -23439,11 +23521,12 @@ document.getElementById('btnEdPro').onclick=e=>edMenu(e.currentTarget);
           seekDirty=true;
           if(vChanged)renderTimeline();
           else updateBarsLight();
+          tlMarkOv(members.map(m=>m.id));
         };
         const gup=()=>{
           removeEventListener('mousemove',gmove);
           removeEventListener('mouseup',gup);
-          renderTimeline();
+          tlDragFinish(()=>renderTimeline());
         };
         addEventListener('mousemove',gmove);
         addEventListener('mouseup',gup);
@@ -25950,6 +26033,8 @@ function updateBarsLight(){
 
 function renderTimeline(){
   if(exporting)return;   // ⚡ yozish paytida timeline'ni qayta qurish kadr tushirardi
+  // 🚫 bir qatorda ustma-ust kliplar bo'lmasin (drag tugagach / har o'zgarishdan keyin)
+  if(!tlDragRows&&!_tlDragging){try{tlFixOverlaps();}catch(e){console.warn('overlap',e);}}
   // 📜 Scroll holatini eslab qolamiz — DOM qayta qurilgach tiklaymiz.
   // Busiz: pastga tushib element bosilsa, ro'yxat darhol TEPAGA sakrab chiqardi.
   const _wrap=document.getElementById('tlWrap');
@@ -26098,9 +26183,10 @@ function renderTimeline(){
         const trackSnap=trackList().slice(); // yuqoridan pastga, drag davomida O'ZGARMAYDI
         let newTrackId=null;
         tlDragRows=trackSnap.slice();
+        tlDragBegin(group?state.multi.slice():[L.id],trackSnap);
         const groupStarts=group?new Map(state.layers.filter(l=>state.multi.includes(l.id)).map(l=>[l.id,l.start])):null;
         const groupTracks=group?new Map(state.layers.filter(l=>state.multi.includes(l.id)).map(l=>[l.id,l.track])):null;
-        const startX=e.clientX,startY=e.clientY,s0=L.start;
+        const startX=e.clientX,startY=e.clientY,s0=L.start,trk0=L.track;
         let dragOn=false;
         const move=ev=>{
           // 👆 Ostona: barmoq bilan bosganda klip tasodifan siljib ketmasin
@@ -26150,7 +26236,7 @@ function renderTimeline(){
             // ↕ Vertikal: butun guruhni qatorlar aro birga siljitish
             const memRows=members.map(l=>trackSnap.indexOf(groupTracks.get(l.id))).filter(r=>r>=0);
             const minRow=Math.min(...memRows), maxRow=Math.max(...memRows);
-            let rowShift=Math.round((ev.clientY-startY)/rowH());
+            const _dy=ev.clientY-startY;let rowShift=Math.sign(_dy)*Math.floor((Math.abs(_dy)+rowH()*0.4)/rowH());
             rowShift=clamp(rowShift,-minRow,trackSnap.length-1-maxRow);
             let vChanged=false;
             for(const gl of members){
@@ -26162,11 +26248,35 @@ function renderTimeline(){
             seekDirty=true;
             if(vChanged)renderTimeline();
             else updateBarsLight();
+            tlMarkOv(members.map(m=>m.id));
             return;
           }
           ns=clamp(snapClipStart(ns,L.dur,W,exIds),0,state.duration-L.dur);
-          // 🚫 Bir qatorda ustma-ust tushmaslik: qo'shni kliplar orasidagi bo'sh joyga qisiladi
+          let trackChanged=false;
           {
+            // ↕ Vertikal surish = boshqa qatorga ko'chirish. Endi BOSHLANG'ICH qatorga nisbatan
+            // hisoblanadi va qator balandligining ~60% surilgandagina almashadi — gorizontal
+            // surishda qo'l biroz titrasa ham klip qo'shni element qatoriga "sakrab" tushmaydi.
+            const r0=trackSnap.indexOf(trk0),rH=rowH(),dy=ev.clientY-startY;
+            const sh=Math.sign(dy)*Math.floor((Math.abs(dy)+rH*0.4)/rH);
+            let idx;
+            if(r0>=0)idx=Math.max(0,r0+sh);
+            else{const rr=document.getElementById('tlRows').getBoundingClientRect();idx=Math.floor((ev.clientY-rr.top-tlTopOff())/rH);}
+            if(idx>=0&&idx<trackSnap.length){
+              if(L.track!==trackSnap[idx]){L.track=trackSnap[idx];trackChanged=true;}
+            }else if(idx>=trackSnap.length){
+              if(newTrackId==null){
+                newTrackId=trackSeq++;
+                trackSnap.push(newTrackId);
+                tlDragRows=trackSnap.slice();
+                state.trackOrder=trackSnap.slice();
+              }
+              if(L.track!==newTrackId){L.track=newTrackId;trackChanged=true;}
+            }
+          }
+          // 🚫 O'z qatorida: qo'shni kliplar orasidagi bo'sh joyga qisiladi (ustiga chiqmaydi).
+          // Boshqa qatorda joy bo'lmasa — qizil belgi; qo'yilganda o'z qatoriga qaytadi yoki yangi qator ochiladi.
+          if(L.track===trk0){
             const others=state.layers.filter(o=>o.id!==L.id&&o.track===L.track
               &&!(group&&state.multi.includes(o.id))).sort((a,b)=>a.start-b.start);
             if(others.length){
@@ -26183,37 +26293,19 @@ function renderTimeline(){
                 }
               }
               if(hi-lo>=L.dur-0.001)ns=clamp(ns,lo,Math.max(lo,hi-L.dur));
-              else ns=clamp(lo,0,state.duration-L.dur);
             }
           }
           L.start=ns;
-          let trackChanged=false;
-          {
-            // Vertikal surish = boshqa qatorga (trackka) ko'chirish (faqat yakka)
-            const rowsEl=document.getElementById('tlRows');
-            const rr=rowsEl.getBoundingClientRect();
-            const idx=Math.floor((ev.clientY-rr.top-tlTopOff())/rowH());
-            if(idx>=0&&idx<trackSnap.length){
-              if(L.track!==trackSnap[idx]){L.track=trackSnap[idx];trackChanged=true;}
-            }else if(idx>=trackSnap.length){
-              if(newTrackId==null){
-                newTrackId=trackSeq++;
-                trackSnap.push(newTrackId);
-                tlDragRows=trackSnap.slice();
-                state.trackOrder=trackSnap.slice();
-              }
-              if(L.track!==newTrackId){L.track=newTrackId;trackChanged=true;}
-            }
-          }
           seekDirty=true;
           if(trackChanged)renderTimeline();
           else updateBarsLight();
+          tlMarkOv([L.id]);
         };
         const up=()=>{
           removeEventListener('mousemove',move);removeEventListener('mouseup',up);
           tlDragRows=null; // muzlatishni bo'shatish — bo'sh qatorlar yig'iladi
           hideSnap();
-          renderLayers();renderProps();renderTimeline();
+          tlDragFinish(()=>{renderLayers();renderProps();renderTimeline();});
         };
         addEventListener('mousemove',move);addEventListener('mouseup',up);
         e.preventDefault();
@@ -26221,9 +26313,10 @@ function renderTimeline(){
       rh.addEventListener('mousedown',e=>{
         if(edTrackLocked(L)){e.stopPropagation();e.preventDefault();return;}
         saveHistory();
-        const startX=e.clientX,d0=L.dur;
+        const startX=e.clientX,d0=L.dur,_nb=tlNeighbors(L);
         const move=ev=>{
           let maxDur=state.duration-L.start;
+          if(_nb.nextStart<Infinity)maxDur=Math.min(maxDur,Math.max(0.3,_nb.nextStart-L.start));   // 🚫 keyingi klipga yetganda to'xtaydi
           if((L.type==='video'||L.type==='audio')&&L.el?.duration&&!L.curveOn)
             maxDur=Math.min(maxDur,(L.el.duration-L.trim)/L.speed);
           let nd=clamp(d0+(ev.clientX-startX)/W*state.duration,0.3,maxDur);
@@ -26239,11 +26332,12 @@ function renderTimeline(){
       lh.addEventListener('mousedown',e=>{
         if(edTrackLocked(L)){e.stopPropagation();e.preventDefault();return;}
         saveHistory();
-        const startX=e.clientX,s0=L.start,d0=L.dur,tr0=L.trim||0;
+        const startX=e.clientX,s0=L.start,d0=L.dur,tr0=L.trim||0,_nb=tlNeighbors(L);
         const move=ev=>{
           const delta=(ev.clientX-startX)/W*state.duration;
           let minStart=0;
           if(L.type==='video'||L.type==='audio')minStart=Math.max(0,s0-tr0/L.speed);
+          minStart=Math.min(s0,Math.max(minStart,_nb.prevEnd));   // 🚫 oldingi klipga yetganda to'xtaydi
           let ns=clamp(s0+delta,minStart,s0+d0-0.3);
           ns=clamp(snapTimeVal(ns,W,L.id),minStart,s0+d0-0.3);
           L.start=ns;
